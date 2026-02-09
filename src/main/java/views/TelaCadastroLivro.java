@@ -1,8 +1,9 @@
 package views;
 
-import controller.LivroController;
-import controller.CategoriaController;
-import controller.AutorController;
+
+import dao.LivroDAO;
+import dao.CategoriaDAO;
+import dao.AutorDAO;
 import modelo.Livro;
 import modelo.Categoria;
 import modelo.Autor;
@@ -14,7 +15,7 @@ import java.awt.event.ActionListener;
 import java.util.List;
 
 /**
- * Tela de Cadastro de Livros - ETAPA 4 (COM BANCO DE DADOS)
+ * Tela de Cadastro de Livros
  * @author Ricardo Willian
  */
 public class TelaCadastroLivro extends JFrame {
@@ -29,14 +30,14 @@ public class TelaCadastroLivro extends JFrame {
     private JButton btnLimpar;
     private JButton btnFechar;
 
-    private LivroController livroController;
-    private CategoriaController categoriaController;
-    private AutorController autorController;
+    private LivroDAO livroDAO;
+    private CategoriaDAO categoriaDAO;
+    private AutorDAO autorDAO;
 
-    public TelaCadastroLivro() {
-        livroController = new LivroController();
-        categoriaController = new CategoriaController();
-        autorController = new AutorController();
+     public TelaCadastroLivro() {
+        livroDAO = new LivroDAO();
+        categoriaDAO = new CategoriaDAO();
+        autorDAO = new AutorDAO();
 
         inicializarComponentes();
         carregarCategorias();
@@ -174,14 +175,14 @@ public class TelaCadastroLivro extends JFrame {
     }
 
     private void carregarCategorias() {
-        List<Categoria> categorias = categoriaController.listarTodas();
+        List<Categoria> categorias = categoriaDAO.listarTodas();
         for (Categoria cat : categorias) {
             cmbCategoria.addItem(cat);
         }
     }
 
     private void carregarAutores() {
-        List<Autor> autores = autorController.listarTodos();
+        List<Autor> autores = autorDAO.listarTodos();
         for (Autor autor : autores) {
             cmbAutor.addItem(autor);
         }
@@ -226,23 +227,16 @@ public class TelaCadastroLivro extends JFrame {
             livro.setIdCategoria(categoriaSelecionada.getId());
             livro.setIdAutor(autorSelecionado.getId());
 
-            // Salvar usando Controller (simulação sem banco de dados)
-            if (livroController.inserir(livro)) {
-                JOptionPane.showMessageDialog(this,
-                    "✅ Livro cadastrado com sucesso!\n\n" +
-                    "Título: " + livro.getTitulo() + "\n" +
-                    "ISBN: " + livro.getIsbn() + "\n" +
-                    "Quantidade: " + livro.getQuantidadeTotal() + "\n\n" +
-                    "Nota: Dados salvos temporariamente (sem banco de dados)");
+            // Salvar no banco de dados
+            if (livroDAO.inserir(livro)) {
+                JOptionPane.showMessageDialog(this, "Livro cadastrado com sucesso!");
                 limparCampos();
             } else {
                 JOptionPane.showMessageDialog(this, "Erro ao cadastrar livro!");
             }
 
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this,
-                "Preencha corretamente os campos numéricos!\n" +
-                "Ano e Quantidade devem ser números inteiros.");
+            JOptionPane.showMessageDialog(this, "Preencha corretamente os campos numéricos!");
         }
     }
 

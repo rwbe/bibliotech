@@ -1,6 +1,6 @@
 package views;
 
-import controller.LivroController;
+import dao.LivroDAO;
 import modelo.Livro;
 
 import javax.swing.*;
@@ -8,10 +8,12 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.Collections;
 import java.util.List;
+import java.util.Comparator;
 
 /**
- * Tela de Consulta de Livros - ETAPA 4 (COM BANCO DE DADOS)
+ * Tela de Consulta de Livros
  * @author Ricardo Willian
  */
 public class TelaConsultaLivros extends JFrame {
@@ -23,10 +25,10 @@ public class TelaConsultaLivros extends JFrame {
     private JTable tabelaLivros;
     private DefaultTableModel modeloTabela;
 
-    private LivroController livroController;
+    private LivroDAO livroDAO;
 
     public TelaConsultaLivros() {
-        livroController = new LivroController();
+        livroDAO = new LivroDAO();
         inicializarComponentes();
         carregarTodosLivros();
     }
@@ -67,7 +69,7 @@ public class TelaConsultaLivros extends JFrame {
         btnBuscar.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                buscarLivros();
+                pesquisarLivros();
             }
         });
         painelBusca.add(btnBuscar);
@@ -146,73 +148,65 @@ public class TelaConsultaLivros extends JFrame {
         txtBusca.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                buscarLivros();
+                pesquisarLivros();
             }
         });
     }
 
     private void carregarTodosLivros() {
-        modeloTabela.setRowCount(0); // Limpa tabela
+        modeloTabela.setRowCount(0); // Limpar tabela
 
-        List<Livro> livros = livroController.listarTodos();
+        List<Livro> livros = livroDAO.listarTodos();
 
-        if (livros.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                "Nenhum livro cadastrado no sistema.\n\n" +
-                "Nota: Os dados são temporários (sem banco de dados)");
-            return;
-        }
+        // Ordena os livros pelo ID ou Título
+        Collections.sort(livros, Comparator.comparing(Livro::getTitulo)); // Ordenar por Título
 
         for (Livro livro : livros) {
-            String status = livro.getQuantidadeDisponivel() > 0 ? "Disponível" : "Indisponível";
-
             Object[] linha = {
                 livro.getId(),
                 livro.getTitulo(),
                 livro.getIsbn(),
                 livro.getAnoPublicacao(),
                 livro.getQuantidadeTotal(),
-                livro.getQuantidadeDisponivel(),
-                status
+                livro.getQuantidadeDisponivel()
             };
             modeloTabela.addRow(linha);
         }
 
-        txtBusca.setText("");
+        JOptionPane.showMessageDialog(this, livros.size() + " livro(s) encontrado(s).");
     }
 
-    private void buscarLivros() {
-        String termoBusca = txtBusca.getText().trim();
+    private void pesquisarLivros() {
+        String termoPesquisa = txtBusca.getText().trim();
 
-        if (termoBusca.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Digite um termo para buscar!");
-            txtBusca.requestFocus();
+        if (termoPesquisa.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Digite um termo para pesquisar!");
             return;
         }
 
-        modeloTabela.setRowCount(0); // Limpa tabela
+        modeloTabela.setRowCount(0); // Limpar tabela
 
-        List<Livro> livros = livroController.buscarPorTitulo(termoBusca);
+        List<Livro> livros = livroDAO.buscarPorTitulo(termoPesquisa);
 
-        if (livros.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                "Nenhum livro encontrado com o termo: \"" + termoBusca + "\"");
-            return;
-        }
+        // Ordena os livros por título (ou ID)
+        Collections.sort(livros, Comparator.comparing(Livro::getTitulo));
 
         for (Livro livro : livros) {
-            String status = livro.getQuantidadeDisponivel() > 0 ? "Disponível" : "Indisponível";
-
             Object[] linha = {
                 livro.getId(),
                 livro.getTitulo(),
                 livro.getIsbn(),
                 livro.getAnoPublicacao(),
                 livro.getQuantidadeTotal(),
-                livro.getQuantidadeDisponivel(),
-                status
+                livro.getQuantidadeDisponivel()
             };
             modeloTabela.addRow(linha);
+        }
+
+        if (livros.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nenhum livro encontrado com esse termo!");
+        } else {
+            JOptionPane.showMessageDialog(this, livros.size() + " livro(s) encontrado(s).");
         }
     }
 }

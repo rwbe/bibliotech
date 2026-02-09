@@ -6,7 +6,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 /**
- * Tela Principal do Sistema - Menu - ETAPA 4 (COM BANCO DE DADOS)
+ * Tela Principal do Sistema - Menu
  * @author Ricardo Willian
  */
 public class TelaPrincipal extends JFrame {
@@ -95,8 +95,8 @@ public class TelaPrincipal extends JFrame {
             }
         });
 
-        // Botão Devoluções (Funcionalidade futura)
-        JButton btnDevolucoes = criarBotaoMenu("Devoluções", new Color(230, 126, 34));
+        // Botão Devolucoes
+        JButton btnDevolucoes = criarBotaoMenu("Devolucoes", new Color(230, 126, 34));
         gbc.gridx = 0;
         gbc.gridy = 2;
         painelCentral.add(btnDevolucoes, gbc);
@@ -104,9 +104,7 @@ public class TelaPrincipal extends JFrame {
         btnDevolucoes.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                JOptionPane.showMessageDialog(null,
-                    "🚧 Funcionalidade em desenvolvimento!\n\n" +
-                    "Esta funcionalidade será implementada na próxima etapa.");
+                new TelaDevolucoes().setVisible(true);
             }
         });
 
@@ -121,7 +119,7 @@ public class TelaPrincipal extends JFrame {
             public void actionPerformed(ActionEvent e) {
                 JOptionPane.showMessageDialog(null,
                     "🚧 Funcionalidade em desenvolvimento!\n\n" +
-                    "Esta funcionalidade será implementada na próxima etapa.");
+                    "Esta funcionalidade pode ser implementada futuramente.");
             }
         });
 
@@ -139,7 +137,7 @@ public class TelaPrincipal extends JFrame {
         lblRodape1.setAlignmentX(Component.CENTER_ALIGNMENT);
         painelRodape.add(lblRodape1);
 
-        JLabel lblRodape2 = new JLabel("Etapa 4: Interfaces Swing com banco de dados MySQL");
+        JLabel lblRodape2 = new JLabel("Etapa 4: Interfaces Swing com banco de dados MySQL)");
         lblRodape2.setForeground(new Color(149, 165, 166));
         lblRodape2.setFont(new Font("Arial", Font.ITALIC, 11));
         lblRodape2.setAlignmentX(Component.CENTER_ALIGNMENT);

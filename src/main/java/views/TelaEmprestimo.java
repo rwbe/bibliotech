@@ -1,8 +1,8 @@
 package views;
 
-import controller.LivroController;
-import controller.UsuarioController;
-import controller.EmprestimoController;
+import dao.LivroDAO;
+import dao.UsuarioDAO;
+import dao.EmprestimoDAO;
 import modelo.Livro;
 import modelo.Usuario;
 import modelo.Emprestimo;
@@ -17,7 +17,7 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * Tela de Realização de Empréstimos - ETAPA 4 (COM BANCO DE DADOS)
+ * Tela de Realização de Empréstimos
  * @author Ricardo Willian
  */
 public class TelaEmprestimo extends JFrame {
@@ -28,14 +28,14 @@ public class TelaEmprestimo extends JFrame {
     private JButton btnRealizarEmprestimo;
     private JButton btnFechar;
 
-    private LivroController livroController;
-    private UsuarioController usuarioController;
-    private EmprestimoController emprestimoController;
+    private LivroDAO livroDAO;
+    private UsuarioDAO usuarioDAO;
+    private EmprestimoDAO emprestimoDAO;
 
     public TelaEmprestimo() {
-        livroController = new LivroController();
-        usuarioController = new UsuarioController();
-        emprestimoController = new EmprestimoController();
+        livroDAO = new LivroDAO();
+        usuarioDAO = new UsuarioDAO();
+        emprestimoDAO = new EmprestimoDAO();
 
         inicializarComponentes();
         carregarLivrosDisponiveis();
@@ -137,77 +137,75 @@ public class TelaEmprestimo extends JFrame {
     }
 
     private void carregarLivrosDisponiveis() {
-        List<Livro> livros = livroController.listarTodos();
-        // Filtra apenas livros com quantidade disponível
+        List<Livro> livros = livroDAO.listarDisponiveis();
         for (Livro livro : livros) {
-            if (livro.getQuantidadeDisponivel() > 0) {
-                cmbLivro.addItem(livro);
-            }
+            cmbLivro.addItem(livro);
         }
     }
 
     private void carregarUsuariosAtivos() {
-        List<Usuario> usuarios = usuarioController.listarTodos();
-        // Filtra apenas usuários ativos
+        List<Usuario> usuarios = usuarioDAO.listarAtivos();
         for (Usuario usuario : usuarios) {
-            if (usuario.isAtivo()) {
-                cmbUsuario.addItem(usuario);
-            }
+            cmbUsuario.addItem(usuario);
         }
     }
 
-    private void realizarEmprestimo() {
-        if (cmbLivro.getSelectedItem() == null) {
-            JOptionPane.showMessageDialog(this, "Selecione um livro!");
-            return;
-        }
+   private void realizarEmprestimo() {
+        try {
+            // Validações
+            if (cmbLivro.getSelectedItem() == null) {
+                JOptionPane.showMessageDialog(this, "Selecione um livro!");
+                return;
+            }
 
-        if (cmbUsuario.getSelectedItem() == null) {
-            JOptionPane.showMessageDialog(this, "Selecione um usuário!");
-            return;
-        }
+            if (cmbUsuario.getSelectedItem() == null) {
+                JOptionPane.showMessageDialog(this, "Selecione um usuário!");
+                return;
+            }
 
-        Livro livroSelecionado = (Livro) cmbLivro.getSelectedItem();
-        Usuario usuarioSelecionado = (Usuario) cmbUsuario.getSelectedItem();
-        int diasEmprestimo = (Integer) spinnerDias.getValue();
+            Livro livroSelecionado = (Livro) cmbLivro.getSelectedItem();
+            Usuario usuarioSelecionado = (Usuario) cmbUsuario.getSelectedItem();
+            int diasPrazo = (Integer) spinnerDias.getValue();
 
-        // Verifica disponibilidade
-        if (livroSelecionado.getQuantidadeDisponivel() <= 0) {
-            JOptionPane.showMessageDialog(this,
-                "Livro sem exemplares disponíveis no momento!");
-            return;
-        }
+            // Verificar disponibilidade do livro
+            if (livroSelecionado.getQuantidadeDisponivel() <= 0) {
+                JOptionPane.showMessageDialog(this, "Este livro não está disponível no momento!");
+                return;
+            }
 
-        // Calcula data prevista de devolução
-        Calendar calendar = Calendar.getInstance();
-        calendar.add(Calendar.DAY_OF_MONTH, diasEmprestimo);
-        Date dataPrevistaDevolucao = calendar.getTime();
+            // Calcular data prevista de devolução
+            Calendar calendario = Calendar.getInstance();
+            calendario.add(Calendar.DAY_OF_MONTH, diasPrazo);
+            Date dataPrevistaDevolucao = calendario.getTime();
 
-        // Cria empréstimo
-        Emprestimo emprestimo = new Emprestimo();
-        emprestimo.setIdLivro(livroSelecionado.getId());
-        emprestimo.setIdUsuario(usuarioSelecionado.getId());
-        emprestimo.setDataPrevistaDevolucao(dataPrevistaDevolucao);
+            // Criar empréstimo
+            Emprestimo emprestimo = new Emprestimo();
+            emprestimo.setIdLivro(livroSelecionado.getId());
+            emprestimo.setIdUsuario(usuarioSelecionado.getId());
+            emprestimo.setDataPrevistaDevolucao(dataPrevistaDevolucao);
+            emprestimo.setStatus("ATIVO");
 
-        // Realiza empréstimo usando Controller
-        if (emprestimoController.inserir(emprestimo)) {
-            SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
-            JOptionPane.showMessageDialog(this,
-                "✅ Empréstimo realizado com sucesso!\n\n" +
-                "Livro: " + livroSelecionado.getTitulo() + "\n" +
-                "Usuário: " + usuarioSelecionado.getNome() + "\n" +
-                "Data de Empréstimo: " + sdf.format(new Date()) + "\n" +
-                "Data Prevista de Devolução: " + sdf.format(dataPrevistaDevolucao) + "\n" +
-                "Prazo: " + diasEmprestimo + " dias\n\n" +
-                "Nota: Dados salvos temporariamente (sem banco de dados)");
+            // Salvar empréstimo
+            if (emprestimoDAO.inserir(emprestimo)) {
+                // Atualizar quantidade disponível do livro
+                int novaQuantidade = livroSelecionado.getQuantidadeDisponivel() - 1;
+                livroDAO.atualizarQuantidadeDisponivel(livroSelecionado.getId(), novaQuantidade);
 
-            // Recarrega livros disponíveis
-            cmbLivro.removeAllItems();
-            carregarLivrosDisponiveis();
-        } else {
-            JOptionPane.showMessageDialog(this,
-                "Erro ao realizar empréstimo!\n" +
-                "Verifique se há exemplares disponíveis.");
+                JOptionPane.showMessageDialog(this,
+                    "Empréstimo realizado com sucesso!\n" +
+                    "Data de devolução: " + new java.text.SimpleDateFormat("dd/MM/yyyy").format(dataPrevistaDevolucao));
+
+                // Recarregar livros disponíveis
+                cmbLivro.removeAllItems();
+                carregarLivrosDisponiveis();
+
+            } else {
+                JOptionPane.showMessageDialog(this, "Erro ao realizar empréstimo!");
+            }
+
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Erro: " + ex.getMessage());
+            ex.printStackTrace();
         }
     }
 }

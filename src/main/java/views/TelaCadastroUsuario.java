@@ -1,6 +1,6 @@
 package views;
 
-import controller.UsuarioController;
+import dao.UsuarioDAO;
 import modelo.Usuario;
 
 import javax.swing.*;
@@ -9,7 +9,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 /**
- * Tela de Cadastro de Usuários - ETAPA 4 (COM BANCO DE DADOS)
+ * Tela de Cadastro de Usuários
  * @author Ricardo Willian
  */
 public class TelaCadastroUsuario extends JFrame {
@@ -24,10 +24,10 @@ public class TelaCadastroUsuario extends JFrame {
     private JButton btnLimpar;
     private JButton btnFechar;
 
-    private UsuarioController usuarioController;
+    private UsuarioDAO usuarioDAO;
 
     public TelaCadastroUsuario() {
-        usuarioController = new UsuarioController();
+        usuarioDAO = new UsuarioDAO();
         inicializarComponentes();
     }
 
@@ -163,45 +163,39 @@ public class TelaCadastroUsuario extends JFrame {
     }
 
     private void salvarUsuario() {
-        // Validação dos campos
-        if (txtNome.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Preencha o nome do usuário!");
-            txtNome.requestFocus();
-            return;
-        }
+        try {
+            // Validação dos campos
+            if (txtNome.getText().trim().isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Preencha o nome do usuário!");
+                txtNome.requestFocus();
+                return;
+            }
 
-        if (txtCpf.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Preencha o CPF!");
-            txtCpf.requestFocus();
-            return;
-        }
+            if (txtCpf.getText().trim().isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Preencha o CPF!");
+                txtCpf.requestFocus();
+                return;
+            }
 
-        if (txtEmail.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Preencha o email!");
-            txtEmail.requestFocus();
-            return;
-        }
+            // Criar objeto Usuario
+            Usuario usuario = new Usuario();
+            usuario.setNome(txtNome.getText());
+            usuario.setCpf(txtCpf.getText());
+            usuario.setEmail(txtEmail.getText());
+            usuario.setTelefone(txtTelefone.getText());
+            usuario.setEndereco(txtEndereco.getText());
+            usuario.setAtivo(true);
 
-        // Criar objeto Usuario
-        Usuario usuario = new Usuario();
-        usuario.setNome(txtNome.getText());
-        usuario.setCpf(txtCpf.getText());
-        usuario.setEmail(txtEmail.getText());
-        usuario.setTelefone(txtTelefone.getText());
-        usuario.setEndereco(txtEndereco.getText());
-        usuario.setTipo((String) cmbTipo.getSelectedItem());
+            // Salvar no banco de dados
+            if (usuarioDAO.inserir(usuario)) {
+                JOptionPane.showMessageDialog(this, "Usuário cadastrado com sucesso!");
+                limparCampos();
+            } else {
+                JOptionPane.showMessageDialog(this, "Erro ao cadastrar usuário!");
+            }
 
-        // Salvar usando Controller (simulação sem banco de dados)
-        if (usuarioController.inserir(usuario)) {
-            JOptionPane.showMessageDialog(this,
-                "✅ Usuário cadastrado com sucesso!\n\n" +
-                "Nome: " + usuario.getNome() + "\n" +
-                "CPF: " + usuario.getCpf() + "\n" +
-                "Tipo: " + usuario.getTipo() + "\n\n" +
-                "Nota: Dados salvos temporariamente (sem banco de dados)");
-            limparCampos();
-        } else {
-            JOptionPane.showMessageDialog(this, "Erro ao cadastrar usuário!");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Erro: " + ex.getMessage());
         }
     }
 
@@ -211,7 +205,6 @@ public class TelaCadastroUsuario extends JFrame {
         txtEmail.setText("");
         txtTelefone.setText("");
         txtEndereco.setText("");
-        cmbTipo.setSelectedIndex(0);
         txtNome.requestFocus();
     }
 }
