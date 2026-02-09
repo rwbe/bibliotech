@@ -1,54 +1,61 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package modelo;
 
 import java.util.Date;
-import java.text.SimpleDateFormat;
 
 /**
  * Classe que representa um Empréstimo no sistema
- * @author Rwbe
+ * @author Ricardo Willian
  */
 public class Emprestimo {
-    // Atributos básicos
-    private Livro livro;
-    private Usuario usuario;
+    private int id;
+    private int idLivro;
+    private int idUsuario;
     private Date dataEmprestimo;
     private Date dataPrevistaDevolucao;
-    private String status; // "Ativo", "Devolvido", "Atrasado"
+    private Date dataDevolucao;
+    private String status; // ATIVO, DEVOLVIDO, ATRASADO
+    private double multa;
     
     // Construtor vazio
     public Emprestimo() {
         this.dataEmprestimo = new Date();
-        this.status = "Ativo";
+        this.status = "ATIVO";
+        this.multa = 0.0;
     }
     
     // Construtor completo
-    public Emprestimo(Livro livro, Usuario usuario, Date dataPrevistaDevolucao) {
-        this.livro = livro;
-        this.usuario = usuario;
+    public Emprestimo(int idLivro, int idUsuario, Date dataPrevistaDevolucao) {
+        this.idLivro = idLivro;
+        this.idUsuario = idUsuario;
         this.dataEmprestimo = new Date();
         this.dataPrevistaDevolucao = dataPrevistaDevolucao;
-        this.status = "Ativo";
+        this.status = "ATIVO";
+        this.multa = 0.0;
     }
     
     // Getters e Setters
-    public Livro getLivro() {
-        return livro;
+    public int getId() {
+        return id;
     }
     
-    public void setLivro(Livro livro) {
-        this.livro = livro;
+    public void setId(int id) {
+        this.id = id;
     }
     
-    public Usuario getUsuario() {
-        return usuario;
+    public int getIdLivro() {
+        return idLivro;
     }
     
-    public void setUsuario(Usuario usuario) {
-        this.usuario = usuario;
+    public void setIdLivro(int idLivro) {
+        this.idLivro = idLivro;
+    }
+    
+    public int getIdUsuario() {
+        return idUsuario;
+    }
+    
+    public void setIdUsuario(int idUsuario) {
+        this.idUsuario = idUsuario;
     }
     
     public Date getDataEmprestimo() {
@@ -67,6 +74,14 @@ public class Emprestimo {
         this.dataPrevistaDevolucao = dataPrevistaDevolucao;
     }
     
+    public Date getDataDevolucao() {
+        return dataDevolucao;
+    }
+    
+    public void setDataDevolucao(Date dataDevolucao) {
+        this.dataDevolucao = dataDevolucao;
+    }
+    
     public String getStatus() {
         return status;
     }
@@ -75,24 +90,25 @@ public class Emprestimo {
         this.status = status;
     }
     
-    // Método para finalizar empréstimo
-    public void devolver() {
-        this.status = "Devolvido";
-        if (this.livro != null) {
-            this.livro.devolver();
+    public double getMulta() {
+        return multa;
+    }
+    
+    public void setMulta(double multa) {
+        this.multa = multa;
+    }
+    
+    // Método para calcular multa (R$ 2,00 por dia de atraso)
+    public void calcularMulta() {
+        if (dataDevolucao != null && dataDevolucao.after(dataPrevistaDevolucao)) {
+            long diffEmMilissegundos = dataDevolucao.getTime() - dataPrevistaDevolucao.getTime();
+            long diasAtraso = diffEmMilissegundos / (1000 * 60 * 60 * 24);
+            this.multa = diasAtraso * 2.0;
         }
     }
     
     @Override
     public String toString() {
-        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
-        String livroInfo = (livro != null) ? livro.getTitulo() : "N/A";
-        String usuarioInfo = (usuario != null) ? usuario.getNome() : "N/A";
-        
-        return "Empréstimo: Livro: " + livroInfo + 
-               " | Usuário: " + usuarioInfo + 
-               " | Data: " + sdf.format(dataEmprestimo) + 
-               " | Status: " + status;
+        return "Empréstimo #" + id + " - Status: " + status;
     }
 }
-

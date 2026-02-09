@@ -1,51 +1,55 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package modelo;
+
+import java.util.Date;
 
 /**
  * Classe que representa um Livro no sistema
- *
- * @author Rwbe
+ * @author Ricardo Willian
  */
 public class Livro {
-    // atributos básicos
+    private int id;
     private String titulo;
-    private String autor;
     private String isbn;
     private int anoPublicacao;
-    private boolean disponivel;
+    private int quantidadeTotal;
+    private int quantidadeDisponivel;
+    private int idCategoria;
+    private int idAutor;
+    private Date dataCadastro;
     
     // Construtor vazio
     public Livro() {
-        this.disponivel = true; // Por padrão, livros cadastrados estão disponíveis
+        this.dataCadastro = new Date();
     }
     
     // Construtor completo
-    public Livro(String titulo, String autor, String isbn, int anoPublicacao) {
+    public Livro(String titulo, String isbn, int anoPublicacao, int quantidadeTotal, 
+                 int idCategoria, int idAutor) {
         this.titulo = titulo;
-        this.autor = autor;
         this.isbn = isbn;
         this.anoPublicacao = anoPublicacao;
-        this.disponivel = true;
+        this.quantidadeTotal = quantidadeTotal;
+        this.quantidadeDisponivel = quantidadeTotal;
+        this.idCategoria = idCategoria;
+        this.idAutor = idAutor;
+        this.dataCadastro = new Date();
     }
     
     // Getters e Setters
+    public int getId() {
+        return id;
+    }
+    
+    public void setId(int id) {
+        this.id = id;
+    }
+    
     public String getTitulo() {
         return titulo;
     }
     
     public void setTitulo(String titulo) {
         this.titulo = titulo;
-    }
-    
-    public String getAutor() {
-        return autor;
-    }
-    
-    public void setAutor(String autor) {
-        this.autor = autor;
     }
     
     public String getIsbn() {
@@ -64,34 +68,48 @@ public class Livro {
         this.anoPublicacao = anoPublicacao;
     }
     
-    public boolean isDisponivel() {
-        return disponivel;
+    public int getQuantidadeTotal() {
+        return quantidadeTotal;
     }
     
-    public void setDisponivel(boolean disponivel) {
-        this.disponivel = disponivel;
+    public void setQuantidadeTotal(int quantidadeTotal) {
+        this.quantidadeTotal = quantidadeTotal;
     }
     
-    // Método auxiliar para emprestar o livro
-    public void emprestar() {
-        if (disponivel) {
-            this.disponivel = false;
-            System.out.println("Livro '" + titulo + "' emprestado com sucesso!");
-        } else {
-            System.out.println("Livro '" + titulo + "' nao esta disponivel.");
-        }
+    public int getQuantidadeDisponivel() {
+        return quantidadeDisponivel;
     }
     
-    // Método auxiliar para devolver o livro
-    public void devolver() {
-        this.disponivel = true;
-        System.out.println("Livro '" + titulo + "' devolvido com sucesso!");
+    public void setQuantidadeDisponivel(int quantidadeDisponivel) {
+        this.quantidadeDisponivel = quantidadeDisponivel;
+    }
+    
+    public int getIdCategoria() {
+        return idCategoria;
+    }
+    
+    public void setIdCategoria(int idCategoria) {
+        this.idCategoria = idCategoria;
+    }
+    
+    public int getIdAutor() {
+        return idAutor;
+    }
+    
+    public void setIdAutor(int idAutor) {
+        this.idAutor = idAutor;
+    }
+    
+    public Date getDataCadastro() {
+        return dataCadastro;
+    }
+    
+    public void setDataCadastro(Date dataCadastro) {
+        this.dataCadastro = dataCadastro;
     }
     
     @Override
     public String toString() {
-        return "Livro: " + titulo + " | Autor: " + autor + 
-               " | ISBN: " + isbn + " | Ano: " + anoPublicacao + 
-               " | Disponivel: " + (disponivel ? "Sim" : "Nao");
+        return "Livro: " + titulo + " (ISBN: " + isbn + ")";
     }
 }

@@ -1,35 +1,49 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package modelo;
 
+import java.util.Date;
+
 /**
- *
- * @author Rwbe
+ * Classe que representa um Usuário no sistema
+ * @author Ricardo Willian
  */
 public class Usuario {
-    // Atributos básicos
+    private int id;
     private String nome;
     private String cpf;
     private String email;
     private String telefone;
     private String endereco;
+    private String tipo;
+    private Date dataCadastro;
+    private boolean ativo;
     
     // Construtor vazio
     public Usuario() {
+        this.dataCadastro = new Date();
+        this.ativo = true;
     }
     
     // Construtor completo
-    public Usuario(String nome, String cpf, String email, String telefone, String endereco) {
+    public Usuario(String nome, String cpf, String email, String telefone, String endereco, String tipo) {
         this.nome = nome;
         this.cpf = cpf;
         this.email = email;
         this.telefone = telefone;
         this.endereco = endereco;
+        this.tipo = tipo;
+        this.dataCadastro = new Date();
+        this.ativo = true;
     }
     
     // Getters e Setters
+    public int getId() {
+        return id;
+    }
+    
+    public void setId(int id) {
+        this.id = id;
+    }
+    
     public String getNome() {
         return nome;
     }
@@ -70,10 +84,32 @@ public class Usuario {
         this.endereco = endereco;
     }
     
+    public String getTipo() {
+        return tipo;
+    }
+    
+    public void setTipo(String tipo) {
+        this.tipo = tipo;
+    }
+    
+    public Date getDataCadastro() {
+        return dataCadastro;
+    }
+    
+    public void setDataCadastro(Date dataCadastro) {
+        this.dataCadastro = dataCadastro;
+    }
+    
+    public boolean isAtivo() {
+        return ativo;
+    }
+    
+    public void setAtivo(boolean ativo) {
+        this.ativo = ativo;
+    }
+    
     @Override
     public String toString() {
-        return "Usuário: " + nome + " | CPF: " + cpf + 
-               " | Email: " + email + " | Tel: " + telefone;
+        return nome + " (CPF: " + cpf + ")";
     }
 }
-
