@@ -1,0 +1,30 @@
+# Compilação
+/build/
+/dist/
+/nbbuild/
+/nbdist/
+
+# NetBeans
+/nbproject/private/
+/nbproject/Package-*.bash
+
+# Java
+*.class
+*.jar
+*.war
+*.ear
+
+# Logs
+*.log
+
+# Sistema Operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+*.iml
+.idea/
+.vscode/
+*.swp
+*.swo
