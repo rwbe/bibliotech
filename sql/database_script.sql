@@ -75,7 +75,7 @@ CREATE TABLE emprestimos (
     data_emprestimo DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     data_prevista_devolucao DATE NOT NULL,
     data_devolucao DATE,
-    status ENUM('ATIVO', 'DEVOLVIDO', 'ATRASADO') NOT NULL DEFAULT 'ATIVO',
+    status ENUM('EMPRESTADO', 'DEVOLVIDO', 'ATRASADO') NOT NULL DEFAULT 'EMPRESTADO',
     multa DECIMAL(10,2) DEFAULT 0.00,
     INDEX idx_status (status),
     INDEX idx_data_emprestimo (data_emprestimo),
@@ -151,9 +151,9 @@ INSERT INTO usuarios (nome, cpf, email, telefone, endereco, ativo) VALUES
 -- INSERIR DADOS INICIAIS - EMPRÉSTIMOS (EXEMPLOS)
 -- ============================================
 INSERT INTO emprestimos (id_livro, id_usuario, data_emprestimo, data_prevista_devolucao, status) VALUES
-(1, 1, '2026-01-15 10:30:00', '2026-01-22', 'DEVOLVIDO'),
-(5, 2, '2026-01-20 14:15:00', '2026-01-27', 'DEVOLVIDO'),
-(9, 3, '2026-02-01 09:00:00', '2026-02-08', 'ATIVO');
+(1, 1, '2024-01-15 10:30:00', '2024-01-22', 'DEVOLVIDO'),
+(5, 2, '2024-01-20 14:15:00', '2024-01-27', 'DEVOLVIDO'),
+(9, 3, '2024-02-01 09:00:00', '2024-02-08', 'EMPRESTADO');
 
 -- ============================================
 -- VIEWS ÚTEIS
@@ -189,7 +189,7 @@ SELECT
 FROM emprestimos e
 INNER JOIN livros l ON e.id_livro = l.id
 INNER JOIN usuarios u ON e.id_usuario = u.id
-WHERE e.status IN ('ATIVO', 'ATRASADO');
+WHERE e.status IN ('EMPRESTADO', 'ATRASADO');
 
 -- ============================================
 -- PROCEDURES ÚTEIS
@@ -201,7 +201,7 @@ CREATE PROCEDURE sp_atualizar_emprestimos_atrasados()
 BEGIN
     UPDATE emprestimos
     SET status = 'ATRASADO'
-    WHERE status = 'ATIVO'
+    WHERE status = 'EMPRESTADO'
     AND data_prevista_devolucao < CURDATE();
 END //
 DELIMITER ;
@@ -220,7 +220,7 @@ DELIMITER ;
 -- SELECT u.nome, COUNT(e.id) AS total_emprestimos
 -- FROM usuarios u
 -- INNER JOIN emprestimos e ON u.id = e.id_usuario
--- WHERE e.status = 'ATIVO'
+-- WHERE e.status = 'EMPRESTADO'
 -- GROUP BY u.id;
 
 -- ============================================
