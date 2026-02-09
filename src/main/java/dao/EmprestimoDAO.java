@@ -2,12 +2,14 @@ package dao;
 
 import conexao.ConexaoBD;
 import modelo.Emprestimo;
+import modelo.Livro;
+import modelo.Usuario;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Classe DAO para operações com Empréstimo no banco de dados
+ * Classe DAO para operações com Emprestimo no banco de dados
  * @author Ricardo Willian
  */
 public class EmprestimoDAO {
@@ -214,24 +216,53 @@ public class EmprestimoDAO {
     public List<Emprestimo> listarPorLivro(int idLivro) {
         List<Emprestimo> emprestimos = new ArrayList<>();
         String sql = "SELECT * FROM emprestimos WHERE id_livro = ? " +
-                 "ORDER BY data_emprestimo DESC";
+                     "ORDER BY data_emprestimo DESC";
 
         try (Connection conn = ConexaoBD.getConexao();
-            PreparedStatement stmt = conn.prepareStatement(sql)) {
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-           stmt.setInt(1, idLivro);
-           ResultSet rs = stmt.executeQuery();
+            stmt.setInt(1, idLivro);
+            ResultSet rs = stmt.executeQuery();
 
-           while (rs.next()) {
-               emprestimos.add(extrairEmprestimoDoResultSet(rs));
-           }
+            while (rs.next()) {
+                emprestimos.add(extrairEmprestimoDoResultSet(rs));
+            }
 
-       } catch (SQLException e) {
-           System.err.println("Erro ao listar empréstimos do livro: " + e.getMessage());
-       }
+        } catch (SQLException e) {
+            System.err.println("Erro ao listar empréstimos do livro: " + e.getMessage());
+        }
 
-    return emprestimos;
-}
+        return emprestimos;
+    }
+
+    // Método para listar empréstimos por nome de usuário ou título de livro
+    public List<Emprestimo> listarPorUsuarioOuLivro(String filtro) {
+        List<Emprestimo> emprestimos = new ArrayList<>();
+        String sql = "SELECT * FROM emprestimos e " +
+                     "INNER JOIN livros l ON e.id_livro = l.id " +
+                     "INNER JOIN usuarios u ON e.id_usuario = u.id " +
+                     "WHERE u.nome LIKE ? OR l.titulo LIKE ? " +
+                     "ORDER BY e.data_emprestimo DESC";
+
+        try (Connection conn = ConexaoBD.getConexao();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            String filtroComAcento = "%" + filtro + "%";
+            stmt.setString(1, filtroComAcento);  // Filtro para nome do usuário
+            stmt.setString(2, filtroComAcento);  // Filtro para título do livro
+
+            ResultSet rs = stmt.executeQuery();
+
+            while (rs.next()) {
+                emprestimos.add(extrairEmprestimoDoResultSet(rs));
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Erro ao listar empréstimos por usuário ou livro: " + e.getMessage());
+        }
+
+        return emprestimos;
+    }
 
     /**
      * Atualizar status de empréstimos atrasados

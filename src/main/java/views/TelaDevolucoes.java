@@ -10,6 +10,7 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -33,8 +34,8 @@ import modelo.Livro;
 import modelo.Usuario;
 
 /**
- * Tela de Devolucoes de livros emprestados
- * @author Ricardo Willian
+ * Tela de Devolucoes
+ * Segue o padrão visual das demais telas do projeto.
  */
 public class TelaDevolucoes extends JFrame {
 
@@ -61,14 +62,14 @@ public class TelaDevolucoes extends JFrame {
         inicializarComponentes();
         carregarDados();
 
-        // Atualizacao automatica da multa/status enquanto a tela estiver aberta
+        // Atualização automática da multa/status enquanto a tela estiver aberta
         // (a cada 60s, recalcula os valores exibidos)
         Timer timer = new Timer(60000, e -> carregarDados());
         timer.start();
     }
 
     private void inicializarComponentes() {
-        setTitle("Devolucoes");
+        setTitle("Devoluções");
         // Mesmo tamanho da TelaConsultaLivros
         setSize(900, 550);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -80,7 +81,7 @@ public class TelaDevolucoes extends JFrame {
         painelTopo.setBackground(new Color(230, 126, 34));
         painelTopo.setPreferredSize(new Dimension(900, 70));
 
-        JLabel lblTituloPagina = new JLabel("Devolucoes");
+        JLabel lblTituloPagina = new JLabel("Devoluções");
         lblTituloPagina.setFont(new Font("Arial", Font.BOLD, 26));
         lblTituloPagina.setForeground(Color.WHITE);
         painelTopo.add(lblTituloPagina);
@@ -99,7 +100,7 @@ public class TelaDevolucoes extends JFrame {
 
         gbc.gridx = 0;
         gbc.gridy = 0;
-        painelFiltro.add(new JLabel("Pesquisar (ID Emprestimo / ID Usuario / ID Livro):"), gbc);
+        painelFiltro.add(new JLabel("Pesquisar (ID Emprestimo / Nome Usuario / Nome Livro):"), gbc);
 
         txtFiltro = new JTextField();
         txtFiltro.setPreferredSize(new Dimension(220, 28));
@@ -119,7 +120,7 @@ public class TelaDevolucoes extends JFrame {
 
         painelCentro.add(painelFiltro, BorderLayout.NORTH);
 
-        // Tabela (menos IDs para nao poluir)
+        // Tabela (menos IDs para não poluir)
         String[] colunas = {
                 "Emprestimo",
                 "Livro",
@@ -142,7 +143,7 @@ public class TelaDevolucoes extends JFrame {
         tabela.getTableHeader().setFont(new Font("Arial", Font.BOLD, 12));
 
         // Esconde a primeira coluna (ID do emprestimo) para manter interno,
-        // mas sem "poluir" a tela. Ela sera usada ao registrar devolucao.
+        // mas sem "poluir" a tela. Ela será usada ao registrar devolução.
         tabela.getColumnModel().getColumn(0).setMinWidth(0);
         tabela.getColumnModel().getColumn(0).setMaxWidth(0);
         tabela.getColumnModel().getColumn(0).setPreferredWidth(0);
@@ -152,11 +153,11 @@ public class TelaDevolucoes extends JFrame {
 
         add(painelCentro, BorderLayout.CENTER);
 
-        // Rodape (botoes)
+        // Rodapé (botões)
         JPanel painelBotoes = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 20));
         painelBotoes.setBackground(Color.WHITE);
 
-        btnRegistrarDevolucao = new JButton("Registrar Devolucao");
+        btnRegistrarDevolucao = new JButton("Registrar Devolução");
         btnRegistrarDevolucao.setBackground(new Color(46, 204, 113));
         btnRegistrarDevolucao.setForeground(Color.DARK_GRAY);
         btnRegistrarDevolucao.setFont(new Font("Arial", Font.BOLD, 14));
@@ -186,22 +187,20 @@ public class TelaDevolucoes extends JFrame {
             List<Emprestimo> emprestimos;
 
             String filtro = txtFiltro.getText().trim();
-            if (!filtro.isEmpty()) {
-                int id = Integer.parseInt(filtro);
 
-                // Tentativa 1: emprestimo por ID
-                Emprestimo emp = emprestimoDAO.buscarPorId(id);
-                if (emp != null) {
-                    emprestimos = java.util.Arrays.asList(emp);
-                } else {
-                    // Tentativa 2: listar por usuario
-                    List<Emprestimo> porUsuario = emprestimoDAO.listarPorUsuario(id);
-                    if (porUsuario != null && !porUsuario.isEmpty()) {
-                        emprestimos = porUsuario;
+            if (!filtro.isEmpty()) {
+                // Tentativa 1: Pesquisar por ID de empréstimo
+                try {
+                    int id = Integer.parseInt(filtro);
+                    Emprestimo emp = emprestimoDAO.buscarPorId(id);
+                    if (emp != null) {
+                        emprestimos = java.util.Arrays.asList(emp);
                     } else {
-                        // Tentativa 3: listar por livro
-                        emprestimos = emprestimoDAO.listarPorLivro(id);
+                        emprestimos = new ArrayList<>();
                     }
+                } catch (NumberFormatException nfe) {
+                    // Tentativa 2: Pesquisar por nome do usuário ou nome do livro
+                    emprestimos = emprestimoDAO.listarPorUsuarioOuLivro(filtro);
                 }
             } else {
                 emprestimos = emprestimoDAO.listarAtivos();
@@ -228,7 +227,7 @@ public class TelaDevolucoes extends JFrame {
 
                 double multaEstimada = calcularMultaEstimada(emp.getDataPrevistaDevolucao(), agora);
 
-                tableModel.addRow(new Object[] {
+                tableModel.addRow(new Object[]{
                         emp.getId(),               // coluna escondida
                         tituloLivro,
                         nomeUsuario,
@@ -240,7 +239,7 @@ public class TelaDevolucoes extends JFrame {
             }
 
         } catch (NumberFormatException nfe) {
-            JOptionPane.showMessageDialog(this, "O filtro deve ser um numero (ID).", "Aviso", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "O filtro deve ser um número (ID).", "Aviso", JOptionPane.WARNING_MESSAGE);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Erro ao carregar dados: " + ex.getMessage());
             ex.printStackTrace();
@@ -251,14 +250,14 @@ public class TelaDevolucoes extends JFrame {
         try {
             int row = tabela.getSelectedRow();
             if (row < 0) {
-                JOptionPane.showMessageDialog(this, "Selecione um emprestimo na tabela.");
+                JOptionPane.showMessageDialog(this, "Selecione um empréstimo na tabela.");
                 return;
             }
 
             int idEmprestimo = Integer.parseInt(tableModel.getValueAt(row, 0).toString());
             Emprestimo emp = emprestimoDAO.buscarPorId(idEmprestimo);
             if (emp == null) {
-                JOptionPane.showMessageDialog(this, "Emprestimo não encontrado.");
+                JOptionPane.showMessageDialog(this, "Empréstimo não encontrado.");
                 return;
             }
 
@@ -272,15 +271,15 @@ public class TelaDevolucoes extends JFrame {
 
             // Confirmar devolução
             int confirm = JOptionPane.showConfirmDialog(this,
-                    "Confirmar devolucao do emprestimo #" + idEmprestimo + "?",
-                    "Confirmacao",
+                    "Confirmar devolução do empréstimo #" + idEmprestimo + "?",
+                    "Confirmação",
                     JOptionPane.YES_NO_OPTION);
 
             if (confirm != JOptionPane.YES_OPTION) return;
 
             boolean ok = emprestimoDAO.registrarDevolucao(idEmprestimo);
             if (!ok) {
-                JOptionPane.showMessageDialog(this, "Erro ao registrar devolucao!");
+                JOptionPane.showMessageDialog(this, "Erro ao registrar devolução!");
                 return;
             }
 
@@ -290,7 +289,7 @@ public class TelaDevolucoes extends JFrame {
                 livroDAO.atualizarQuantidadeDisponivel(emp.getIdLivro(), novaQuantidade);
             }
 
-            JOptionPane.showMessageDialog(this, "Devolucao registrada com sucesso!");
+            JOptionPane.showMessageDialog(this, "Devolução registrada com sucesso!");
             carregarDados();
 
         } catch (Exception ex) {
