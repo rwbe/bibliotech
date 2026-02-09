@@ -1,20 +1,35 @@
 package views;
 
-import dao.LivroDAO;
-import dao.UsuarioDAO;
-import dao.EmprestimoDAO;
-import modelo.Livro;
-import modelo.Usuario;
-import modelo.Emprestimo;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
+
+import dao.EmprestimoDAO;
+import dao.LivroDAO;
+import dao.UsuarioDAO;
+import modelo.Emprestimo;
+import modelo.Livro;
+import modelo.Usuario;
 
 /**
  * Tela de Realização de Empréstimos
@@ -167,11 +182,26 @@ public class TelaEmprestimo extends JFrame {
             Usuario usuarioSelecionado = (Usuario) cmbUsuario.getSelectedItem();
             int diasPrazo = (Integer) spinnerDias.getValue();
 
-            // Verificar disponibilidade do livro
+             // Verificar se o livro já está emprestado
+            if (emprestimoDAO.isLivroEmprestado(livroSelecionado.getId())) {
+                JOptionPane.showMessageDialog(this, "Este livro já está emprestado!");
+                return;
+            }
+
+             // Verificar disponibilidade do livro
             if (livroSelecionado.getQuantidadeDisponivel() <= 0) {
                 JOptionPane.showMessageDialog(this, "Este livro não está disponível no momento!");
                 return;
             }
+
+             // Verificar se o livro tem algum empréstimo atrasado
+             List<Emprestimo> emprestimosDoLivro = emprestimoDAO.listarPorLivro(livroSelecionado.getId());
+             for (Emprestimo emprestimo : emprestimosDoLivro) {
+             if ("ATRASADO".equals(emprestimo.getStatus())) {
+             JOptionPane.showMessageDialog(this, "Este livro está atrasado e não pode ser emprestado novamente até que seja devolvido.");
+             return;
+            }
+        }
 
             // Calcular data prevista de devolução
             Calendar calendario = Calendar.getInstance();
@@ -183,7 +213,8 @@ public class TelaEmprestimo extends JFrame {
             emprestimo.setIdLivro(livroSelecionado.getId());
             emprestimo.setIdUsuario(usuarioSelecionado.getId());
             emprestimo.setDataPrevistaDevolucao(dataPrevistaDevolucao);
-            emprestimo.setStatus("ATIVO");
+            emprestimo.setStatus("EMPRESTADO");
+            emprestimo.setMulta(0.0);
 
             // Salvar empréstimo
             if (emprestimoDAO.inserir(emprestimo)) {

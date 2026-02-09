@@ -33,8 +33,8 @@ import modelo.Livro;
 import modelo.Usuario;
 
 /**
- * Tela de Devolucoes
- * Segue o padrao visual das demais telas do projeto.
+ * Tela de Devolucoes de livros emprestados
+ * @author Ricardo Willian
  */
 public class TelaDevolucoes extends JFrame {
 
@@ -228,7 +228,7 @@ public class TelaDevolucoes extends JFrame {
 
                 double multaEstimada = calcularMultaEstimada(emp.getDataPrevistaDevolucao(), agora);
 
-                tableModel.addRow(new Object[]{
+                tableModel.addRow(new Object[] {
                         emp.getId(),               // coluna escondida
                         tituloLivro,
                         nomeUsuario,
@@ -256,20 +256,27 @@ public class TelaDevolucoes extends JFrame {
             }
 
             int idEmprestimo = Integer.parseInt(tableModel.getValueAt(row, 0).toString());
+            Emprestimo emp = emprestimoDAO.buscarPorId(idEmprestimo);
+            if (emp == null) {
+                JOptionPane.showMessageDialog(this, "Emprestimo não encontrado.");
+                return;
+            }
 
+            Usuario usuario = usuarioDAO.buscarPorId(emp.getIdUsuario());
+
+            // Verificar se o usuário já possui 3 livros emprestados (RN01)
+            if (usuario != null && !podeEmprestar(usuario)) {
+                JOptionPane.showMessageDialog(this, "O usuário já possui 3 livros emprestados. Não é possível realizar novos empréstimos.");
+                return;
+            }
+
+            // Confirmar devolução
             int confirm = JOptionPane.showConfirmDialog(this,
                     "Confirmar devolucao do emprestimo #" + idEmprestimo + "?",
                     "Confirmacao",
                     JOptionPane.YES_NO_OPTION);
 
             if (confirm != JOptionPane.YES_OPTION) return;
-
-            // Para atualizar estoque, precisamos do ID do livro
-            Emprestimo emp = emprestimoDAO.buscarPorId(idEmprestimo);
-            if (emp == null) {
-                JOptionPane.showMessageDialog(this, "Emprestimo nao encontrado.");
-                return;
-            }
 
             boolean ok = emprestimoDAO.registrarDevolucao(idEmprestimo);
             if (!ok) {
@@ -297,7 +304,13 @@ public class TelaDevolucoes extends JFrame {
         return sdf.format(d);
     }
 
-    // Regra: R$ 2,00 por dia de atraso
+    // Verificar se o usuário pode emprestar mais livros (RN01)
+    private boolean podeEmprestar(Usuario usuario) {
+        int livrosEmprestados = emprestimoDAO.contarLivrosEmprestados(usuario.getId());
+        return livrosEmprestados < 3;
+    }
+
+    // Calcular multa (RN05)
     private double calcularMultaEstimada(Date dataPrevista, Date hoje) {
         if (dataPrevista == null || hoje == null) return 0.0;
         if (!hoje.after(dataPrevista)) return 0.0;

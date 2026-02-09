@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Classe DAO para operações com Emprestimo no banco de dados
+ * Classe DAO para operações com Empréstimo no banco de dados
  * @author Ricardo Willian
  */
 public class EmprestimoDAO {
@@ -141,7 +141,7 @@ public class EmprestimoDAO {
      */
     public List<Emprestimo> listarAtivos() {
         List<Emprestimo> emprestimos = new ArrayList<>();
-        String sql = "SELECT * FROM emprestimos WHERE status = 'ATIVO' OR status = 'ATRASADO' " +
+        String sql = "SELECT * FROM emprestimos WHERE status = 'EMPRESTADO' OR status = 'ATRASADO' " +
                      "ORDER BY data_prevista_devolucao";
 
         try (Connection conn = ConexaoBD.getConexao();
@@ -164,7 +164,7 @@ public class EmprestimoDAO {
      */
     public List<Emprestimo> listarAtrasados() {
         List<Emprestimo> emprestimos = new ArrayList<>();
-        String sql = "SELECT * FROM emprestimos WHERE status = 'ATIVO' " +
+        String sql = "SELECT * FROM emprestimos WHERE status = 'EMPRESTADO' " +
                      "AND data_prevista_devolucao < CURDATE() " +
                      "ORDER BY data_prevista_devolucao";
 
@@ -214,31 +214,31 @@ public class EmprestimoDAO {
     public List<Emprestimo> listarPorLivro(int idLivro) {
         List<Emprestimo> emprestimos = new ArrayList<>();
         String sql = "SELECT * FROM emprestimos WHERE id_livro = ? " +
-                     "ORDER BY data_emprestimo DESC";
+                 "ORDER BY data_emprestimo DESC";
 
         try (Connection conn = ConexaoBD.getConexao();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-            stmt.setInt(1, idLivro);
-            ResultSet rs = stmt.executeQuery();
+           stmt.setInt(1, idLivro);
+           ResultSet rs = stmt.executeQuery();
 
-            while (rs.next()) {
-                emprestimos.add(extrairEmprestimoDoResultSet(rs));
-            }
+           while (rs.next()) {
+               emprestimos.add(extrairEmprestimoDoResultSet(rs));
+           }
 
-        } catch (SQLException e) {
-            System.err.println("Erro ao listar empréstimos do livro: " + e.getMessage());
-        }
+       } catch (SQLException e) {
+           System.err.println("Erro ao listar empréstimos do livro: " + e.getMessage());
+       }
 
-        return emprestimos;
-    }
+    return emprestimos;
+}
 
     /**
      * Atualizar status de empréstimos atrasados
      */
     public void atualizarStatusAtrasados() {
         String sql = "UPDATE emprestimos SET status = 'ATRASADO' " +
-                     "WHERE status = 'ATIVO' AND data_prevista_devolucao < CURDATE()";
+                     "WHERE status = 'EMPRESTADO' AND data_prevista_devolucao < CURDATE()";
 
         try (Connection conn = ConexaoBD.getConexao();
              Statement stmt = conn.createStatement()) {
@@ -269,5 +269,51 @@ public class EmprestimoDAO {
         emprestimo.setStatus(rs.getString("status"));
         emprestimo.setMulta(rs.getDouble("multa"));
         return emprestimo;
+    }
+
+    /**
+     * Contar quantos livros um usuário tem emprestados (status "EMPRESTADO")
+     */
+    public int contarLivrosEmprestados(int usuarioId) {
+        int quantidade = 0;
+        String sql = "SELECT COUNT(*) FROM emprestimos WHERE id_usuario = ? AND status = 'EMPRESTADO'";
+
+        try (Connection conn = ConexaoBD.getConexao();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, usuarioId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                quantidade = rs.getInt(1);
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Erro ao contar livros emprestados: " + e.getMessage());
+        }
+
+        return quantidade;
+    }
+
+    /**
+     * Verificar se o livro já está emprestado
+     */
+    public boolean isLivroEmprestado(int idLivro) {
+        String sql = "SELECT COUNT(*) FROM emprestimos WHERE id_livro = ? AND status = 'EMPRESTADO'";
+
+        try (Connection conn = ConexaoBD.getConexao();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, idLivro);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next() && rs.getInt(1) > 0) {
+                return true;  // O livro já está emprestado
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Erro ao verificar se o livro está emprestado: " + e.getMessage());
+        }
+
+        return false;  // O livro não está emprestado
     }
 }
