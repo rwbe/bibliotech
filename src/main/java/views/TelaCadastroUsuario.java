@@ -1,210 +1,460 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
 package views;
 
 import dao.UsuarioDAO;
 import modelo.Usuario;
 
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import javax.swing.JOptionPane;
 
 /**
  * Tela de Cadastro de Usuários
  * @author Ricardo Willian
  */
-public class TelaCadastroUsuario extends JFrame {
+public class TelaCadastroUsuario extends javax.swing.JFrame {
+    
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(TelaCadastroUsuario.class.getName());
 
-    private JTextField txtNome;
-    private JTextField txtCpf;
-    private JTextField txtEmail;
-    private JTextField txtTelefone;
-    private JTextField txtEndereco;
-    private JComboBox<String> cmbTipo;
-    private JButton btnSalvar;
-    private JButton btnLimpar;
-    private JButton btnFechar;
+    private final UsuarioDAO usuarioDAO = new UsuarioDAO();
+    
+    private static final String[] TIPOS_USUARIO = {
+    "Aluno", "Professor", "Funcionário", "Visitante"
+    };
+    
+    private void configurarComboTipo() {
+    cmbTipo.removeAllItems();
+    for (String tipo : TIPOS_USUARIO) {
+        cmbTipo.addItem(tipo);
+    }
+}
 
-    private UsuarioDAO usuarioDAO;
+    private void limparCampos() {
+      txtNome.setText("");
+      txtCpf.setText("");
+      txtEmail.setText("");
+      txtTelefone.setText("");
+      txtEndereco.setText("");
 
-    public TelaCadastroUsuario() {
-        usuarioDAO = new UsuarioDAO();
-        inicializarComponentes();
+      if (cmbTipo.getItemCount() > 0) {
+          cmbTipo.setSelectedIndex(0);
+      }
+
+      txtNome.requestFocus();
     }
 
-    private void inicializarComponentes() {
-        setTitle("Cadastro de Usuários");
-        setSize(500, 500);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
-
-        // Painel do topo
-        JPanel painelTopo = new JPanel(new GridBagLayout());
-        painelTopo.setBackground(new Color(46, 204, 113));
-        painelTopo.setPreferredSize(new Dimension(500, 60));
-
-        JLabel lblTituloPagina = new JLabel("Cadastro de Usuários");
-        lblTituloPagina.setFont(new Font("Arial", Font.BOLD, 22));
-        lblTituloPagina.setForeground(Color.WHITE);
-        painelTopo.add(lblTituloPagina);
-
-        add(painelTopo, BorderLayout.NORTH);
-
-        // Painel central com formulário
-        JPanel painelCentral = new JPanel(new GridBagLayout());
-        painelCentral.setBackground(Color.WHITE);
-        painelCentral.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8, 8, 8, 8);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        // Nome
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        painelCentral.add(new JLabel("Nome:"), gbc);
-
-        txtNome = new JTextField(20);
-        gbc.gridx = 1;
-        painelCentral.add(txtNome, gbc);
-
-        // CPF
-        gbc.gridx = 0;
-        gbc.gridy = 1;
-        painelCentral.add(new JLabel("CPF:"), gbc);
-
-        txtCpf = new JTextField(20);
-        gbc.gridx = 1;
-        painelCentral.add(txtCpf, gbc);
-
-        // Email
-        gbc.gridx = 0;
-        gbc.gridy = 2;
-        painelCentral.add(new JLabel("Email:"), gbc);
-
-        txtEmail = new JTextField(20);
-        gbc.gridx = 1;
-        painelCentral.add(txtEmail, gbc);
-
-        // Telefone
-        gbc.gridx = 0;
-        gbc.gridy = 3;
-        painelCentral.add(new JLabel("Telefone:"), gbc);
-
-        txtTelefone = new JTextField(20);
-        gbc.gridx = 1;
-        painelCentral.add(txtTelefone, gbc);
-
-        // Endereço
-        gbc.gridx = 0;
-        gbc.gridy = 4;
-        painelCentral.add(new JLabel("Endereço:"), gbc);
-
-        txtEndereco = new JTextField(20);
-        gbc.gridx = 1;
-        painelCentral.add(txtEndereco, gbc);
-
-        // Tipo
-        gbc.gridx = 0;
-        gbc.gridy = 5;
-        painelCentral.add(new JLabel("Tipo:"), gbc);
-
-        String[] tipos = {"Aluno", "Professor", "Funcionário", "Visitante"};
-        cmbTipo = new JComboBox<>(tipos);
-        gbc.gridx = 1;
-        painelCentral.add(cmbTipo, gbc);
-
-        add(painelCentral, BorderLayout.CENTER);
-
-        // Painel inferior com botões
-        JPanel painelBotoes = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 30));
-        painelBotoes.setBackground(Color.WHITE);
-
-        btnSalvar = new JButton("Salvar");
-        btnSalvar.setBackground(new Color(46, 204, 113));
-        btnSalvar.setForeground(Color.DARK_GRAY);
-        btnSalvar.setFont(new Font("Arial", Font.BOLD, 14));
-        btnSalvar.setFocusPainted(false);
-        btnSalvar.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                salvarUsuario();
-            }
-        });
-        painelBotoes.add(btnSalvar);
-
-        btnLimpar = new JButton("Limpar");
-        btnLimpar.setBackground(new Color(52, 152, 219));
-        btnLimpar.setForeground(Color.DARK_GRAY);
-        btnLimpar.setFont(new Font("Arial", Font.BOLD, 14));
-        btnLimpar.setFocusPainted(false);
-        btnLimpar.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                limparCampos();
-            }
-        });
-        painelBotoes.add(btnLimpar);
-
-        btnFechar = new JButton("Fechar");
-        btnFechar.setBackground(new Color(231, 76, 60));
-        btnFechar.setForeground(Color.DARK_GRAY);
-        btnFechar.setFont(new Font("Arial", Font.BOLD, 14));
-        btnFechar.setFocusPainted(false);
-        btnFechar.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                dispose();
-            }
-        });
-        painelBotoes.add(btnFechar);
-
-        add(painelBotoes, BorderLayout.SOUTH);
+    private String normalizarCpf(String cpfDigitado) {
+        if (cpfDigitado == null) return "";
+        String digitos = cpfDigitado.replaceAll("\\D", "");
+        if (digitos.isEmpty()) return "";
+        while (digitos.length() < 11) {
+            digitos = "0" + digitos;
+        }
+        if (digitos.length() > 11) {
+            digitos = digitos.substring(0, 11);
+        }
+        return digitos.substring(0, 3) + "." + digitos.substring(3, 6) + "." +
+               digitos.substring(6, 9) + "-" + digitos.substring(9, 11);
     }
 
     private void salvarUsuario() {
-        try {
-            // Validação dos campos
-            if (txtNome.getText().trim().isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Preencha o nome do usuário!");
-                txtNome.requestFocus();
-                return;
-            }
+        String nome = txtNome.getText().trim();
+        String cpf = normalizarCpf(txtCpf.getText().trim());
+        String email = txtEmail.getText().trim();
+        String telefone = txtTelefone.getText().trim();
+        String endereco = txtEndereco.getText().trim();
+        String tipo = (cmbTipo.getSelectedItem() == null)
+            ? "Aluno"
+            : cmbTipo.getSelectedItem().toString();
 
-            if (txtCpf.getText().trim().isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Preencha o CPF!");
-                txtCpf.requestFocus();
-                return;
-            }
+        if (nome.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Preencha o nome!");
+            txtNome.requestFocus();
+            return;
+        }
+        if (cpf.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Preencha o CPF!");
+            txtCpf.requestFocus();
+            return;
+        }
+        if (email.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Preencha o email!");
+            txtEmail.requestFocus();
+            return;
+        }
 
-            // Criar objeto Usuario
-            Usuario usuario = new Usuario();
-            usuario.setNome(txtNome.getText());
-            usuario.setCpf(txtCpf.getText());
-            usuario.setEmail(txtEmail.getText());
-            usuario.setTelefone(txtTelefone.getText());
-            usuario.setEndereco(txtEndereco.getText());
-            usuario.setAtivo(true);
+        Usuario usuario = new Usuario();
+        usuario.setNome(nome);
+        usuario.setCpf(cpf);
+        usuario.setEmail(email);
+        usuario.setTelefone(telefone);
+        usuario.setEndereco(endereco);
+        usuario.setTipo(tipo);
 
-            // Salvar no banco de dados
-            if (usuarioDAO.inserir(usuario)) {
-                JOptionPane.showMessageDialog(this, "Usuário cadastrado com sucesso!");
-                limparCampos();
-            } else {
-                JOptionPane.showMessageDialog(this, "Erro ao cadastrar usuário!");
-            }
-
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Erro: " + ex.getMessage());
+        boolean sucesso = usuarioDAO.inserir(usuario);
+        if (sucesso) {
+            JOptionPane.showMessageDialog(this,
+                "✅ Usuário cadastrado com sucesso!\n\n" +
+                "Nome: " + usuario.getNome() + "\n" +
+                "CPF: " + usuario.getCpf() + "\n" +
+                "Email: " + usuario.getEmail() + "\n\n" +
+                "Tipo: " + usuario.getTipo() + "\n\n" +
+                "Dados salvos no banco de dados MySQL.");
+            limparCampos();
+        } else {
+            JOptionPane.showMessageDialog(this,
+                "❌ Erro ao cadastrar usuário!", "Erro", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    private void limparCampos() {
-        txtNome.setText("");
-        txtCpf.setText("");
-        txtEmail.setText("");
-        txtTelefone.setText("");
-        txtEndereco.setText("");
-        txtNome.requestFocus();
+    /**
+     * Creates new form TelaCadastroUsuario
+     */
+    public TelaCadastroUsuario() {
+        initComponents();
+        setLocationRelativeTo(null);
+        configurarComboTipo();
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
     }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        painelTopo = new javax.swing.JPanel();
+        lblTituloPagina = new javax.swing.JLabel();
+        painelTopo1 = new javax.swing.JPanel();
+        lblTituloPagina1 = new javax.swing.JLabel();
+        painelCentral2 = new javax.swing.JPanel();
+        lblTitulo2 = new javax.swing.JLabel();
+        txtNome = new javax.swing.JTextField();
+        lblIsbn2 = new javax.swing.JLabel();
+        txtCpf = new javax.swing.JTextField();
+        lblAno2 = new javax.swing.JLabel();
+        txtEmail = new javax.swing.JTextField();
+        lblQuantidade2 = new javax.swing.JLabel();
+        txtEndereco = new javax.swing.JTextField();
+        lblCategoria2 = new javax.swing.JLabel();
+        lblAutor2 = new javax.swing.JLabel();
+        cmbTipo = new javax.swing.JComboBox();
+        txtTelefone = new javax.swing.JTextField();
+        painelBotoes12 = new javax.swing.JPanel();
+        btnSalvarUsuario = new javax.swing.JButton();
+        btnLimparCampos = new javax.swing.JButton();
+        btnFecharTela = new javax.swing.JButton();
+
+        painelTopo.setBackground(new java.awt.Color(52, 152, 219));
+
+        lblTituloPagina.setFont(new java.awt.Font("Arial", 1, 22)); // NOI18N
+        lblTituloPagina.setForeground(new java.awt.Color(255, 255, 255));
+        lblTituloPagina.setText("Cadastro de Livros");
+
+        javax.swing.GroupLayout painelTopoLayout = new javax.swing.GroupLayout(painelTopo);
+        painelTopo.setLayout(painelTopoLayout);
+        painelTopoLayout.setHorizontalGroup(
+            painelTopoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelTopoLayout.createSequentialGroup()
+                .addGap(150, 150, 150)
+                .addComponent(lblTituloPagina)
+                .addContainerGap(167, Short.MAX_VALUE))
+        );
+        painelTopoLayout.setVerticalGroup(
+            painelTopoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelTopoLayout.createSequentialGroup()
+                .addGap(17, 17, 17)
+                .addComponent(lblTituloPagina)
+                .addContainerGap(17, Short.MAX_VALUE))
+        );
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        painelTopo1.setBackground(new java.awt.Color(46, 204, 113));
+
+        lblTituloPagina1.setFont(new java.awt.Font("Arial", 1, 22)); // NOI18N
+        lblTituloPagina1.setForeground(new java.awt.Color(255, 255, 255));
+        lblTituloPagina1.setText("Cadastro de Usuários");
+
+        javax.swing.GroupLayout painelTopo1Layout = new javax.swing.GroupLayout(painelTopo1);
+        painelTopo1.setLayout(painelTopo1Layout);
+        painelTopo1Layout.setHorizontalGroup(
+            painelTopo1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, painelTopo1Layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(lblTituloPagina1)
+                .addGap(178, 178, 178))
+        );
+        painelTopo1Layout.setVerticalGroup(
+            painelTopo1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, painelTopo1Layout.createSequentialGroup()
+                .addContainerGap(21, Short.MAX_VALUE)
+                .addComponent(lblTituloPagina1)
+                .addGap(16, 16, 16))
+        );
+
+        painelCentral2.setBackground(new java.awt.Color(255, 255, 255));
+
+        lblTitulo2.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblTitulo2.setText("Nome:");
+
+        txtNome.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+        txtNome.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtNomeActionPerformed(evt);
+            }
+        });
+
+        lblIsbn2.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblIsbn2.setText("CPF:");
+
+        txtCpf.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+
+        lblAno2.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblAno2.setText("Email:");
+
+        txtEmail.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+
+        lblQuantidade2.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblQuantidade2.setText("Telefone:");
+
+        txtEndereco.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+        txtEndereco.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtEnderecoActionPerformed(evt);
+            }
+        });
+
+        lblCategoria2.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblCategoria2.setText("Endereço:");
+
+        lblAutor2.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblAutor2.setText("Tipo:");
+
+        cmbTipo.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+        cmbTipo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                cmbTipoActionPerformed(evt);
+            }
+        });
+
+        txtTelefone.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+
+        javax.swing.GroupLayout painelCentral2Layout = new javax.swing.GroupLayout(painelCentral2);
+        painelCentral2.setLayout(painelCentral2Layout);
+        painelCentral2Layout.setHorizontalGroup(
+            painelCentral2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, painelCentral2Layout.createSequentialGroup()
+                .addContainerGap(154, Short.MAX_VALUE)
+                .addGroup(painelCentral2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblTitulo2)
+                    .addComponent(lblIsbn2)
+                    .addComponent(lblAno2)
+                    .addComponent(lblQuantidade2)
+                    .addComponent(lblCategoria2)
+                    .addComponent(lblAutor2))
+                .addGap(20, 20, 20)
+                .addGroup(painelCentral2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                    .addComponent(txtCpf, javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(txtEmail, javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(txtEndereco, javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(cmbTipo, javax.swing.GroupLayout.Alignment.LEADING, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtNome, javax.swing.GroupLayout.PREFERRED_SIZE, 247, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(txtTelefone, javax.swing.GroupLayout.Alignment.LEADING))
+                .addGap(134, 134, 134))
+        );
+        painelCentral2Layout.setVerticalGroup(
+            painelCentral2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelCentral2Layout.createSequentialGroup()
+                .addGap(44, 44, 44)
+                .addGroup(painelCentral2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblTitulo2)
+                    .addComponent(txtNome, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(18, 18, 18)
+                .addGroup(painelCentral2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblIsbn2)
+                    .addComponent(txtCpf, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(18, 18, 18)
+                .addGroup(painelCentral2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblAno2)
+                    .addComponent(txtEmail, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(18, 18, 18)
+                .addGroup(painelCentral2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblQuantidade2)
+                    .addComponent(txtTelefone, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(18, 18, 18)
+                .addGroup(painelCentral2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblCategoria2)
+                    .addComponent(txtEndereco, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(18, 18, 18)
+                .addGroup(painelCentral2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblAutor2)
+                    .addComponent(cmbTipo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(46, Short.MAX_VALUE))
+        );
+
+        painelBotoes12.setBackground(new java.awt.Color(255, 255, 255));
+
+        btnSalvarUsuario.setBackground(new java.awt.Color(46, 204, 113));
+        btnSalvarUsuario.setFont(new java.awt.Font("Arial", 1, 14)); // NOI18N
+        btnSalvarUsuario.setForeground(new java.awt.Color(255, 255, 255));
+        btnSalvarUsuario.setText("Salvar");
+        btnSalvarUsuario.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnSalvarUsuario.setFocusPainted(false);
+        btnSalvarUsuario.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnSalvarUsuarioActionPerformed(evt);
+            }
+        });
+
+        btnLimparCampos.setBackground(new java.awt.Color(52, 152, 219));
+        btnLimparCampos.setFont(new java.awt.Font("Arial", 1, 14)); // NOI18N
+        btnLimparCampos.setForeground(new java.awt.Color(255, 255, 255));
+        btnLimparCampos.setText("Limpar");
+        btnLimparCampos.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnLimparCampos.setFocusPainted(false);
+        btnLimparCampos.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnLimparCamposActionPerformed(evt);
+            }
+        });
+
+        btnFecharTela.setBackground(new java.awt.Color(231, 76, 60));
+        btnFecharTela.setFont(new java.awt.Font("Arial", 1, 14)); // NOI18N
+        btnFecharTela.setForeground(new java.awt.Color(255, 255, 255));
+        btnFecharTela.setText("Fechar");
+        btnFecharTela.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnFecharTela.setFocusPainted(false);
+        btnFecharTela.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnFecharTelaActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout painelBotoes12Layout = new javax.swing.GroupLayout(painelBotoes12);
+        painelBotoes12.setLayout(painelBotoes12Layout);
+        painelBotoes12Layout.setHorizontalGroup(
+            painelBotoes12Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelBotoes12Layout.createSequentialGroup()
+                .addGap(137, 137, 137)
+                .addComponent(btnSalvarUsuario, javax.swing.GroupLayout.PREFERRED_SIZE, 100, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(20, 20, 20)
+                .addComponent(btnLimparCampos, javax.swing.GroupLayout.PREFERRED_SIZE, 100, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(20, 20, 20)
+                .addComponent(btnFecharTela, javax.swing.GroupLayout.PREFERRED_SIZE, 100, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(137, Short.MAX_VALUE))
+        );
+        painelBotoes12Layout.setVerticalGroup(
+            painelBotoes12Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelBotoes12Layout.createSequentialGroup()
+                .addGap(23, 23, 23)
+                .addGroup(painelBotoes12Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnSalvarUsuario, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnLimparCampos, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnFecharTela, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(23, Short.MAX_VALUE))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(painelTopo1, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(painelBotoes12, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addComponent(painelCentral2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(painelTopo1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 320, Short.MAX_VALUE)
+                .addComponent(painelBotoes12, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                    .addContainerGap(70, Short.MAX_VALUE)
+                    .addComponent(painelCentral2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGap(88, 88, 88)))
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnFecharTelaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFecharTelaActionPerformed
+        this.dispose();
+    }//GEN-LAST:event_btnFecharTelaActionPerformed
+
+    private void btnLimparCamposActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimparCamposActionPerformed
+        limparCampos();
+    }//GEN-LAST:event_btnLimparCamposActionPerformed
+
+    private void btnSalvarUsuarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSalvarUsuarioActionPerformed
+        salvarUsuario();
+    }//GEN-LAST:event_btnSalvarUsuarioActionPerformed
+
+    private void txtEnderecoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtEnderecoActionPerformed
+
+    }//GEN-LAST:event_txtEnderecoActionPerformed
+
+    private void txtNomeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNomeActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtNomeActionPerformed
+
+    private void cmbTipoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbTipoActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_cmbTipoActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new TelaCadastroUsuario().setVisible(true));
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnFecharTela;
+    private javax.swing.JButton btnLimparCampos;
+    private javax.swing.JButton btnSalvarUsuario;
+    private javax.swing.JComboBox cmbTipo;
+    private javax.swing.JLabel lblAno2;
+    private javax.swing.JLabel lblAutor2;
+    private javax.swing.JLabel lblCategoria2;
+    private javax.swing.JLabel lblIsbn2;
+    private javax.swing.JLabel lblQuantidade2;
+    private javax.swing.JLabel lblTitulo2;
+    private javax.swing.JLabel lblTituloPagina;
+    private javax.swing.JLabel lblTituloPagina1;
+    private javax.swing.JPanel painelBotoes12;
+    private javax.swing.JPanel painelCentral2;
+    private javax.swing.JPanel painelTopo;
+    private javax.swing.JPanel painelTopo1;
+    private javax.swing.JTextField txtCpf;
+    private javax.swing.JTextField txtEmail;
+    private javax.swing.JTextField txtEndereco;
+    private javax.swing.JTextField txtNome;
+    private javax.swing.JTextField txtTelefone;
+    // End of variables declaration//GEN-END:variables
 }

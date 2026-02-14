@@ -1,173 +1,68 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
 package views;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import dao.LivroDAO;
+import dao.UsuarioDAO;
+import dao.EmprestimoDAO;
+import modelo.Livro;
+import modelo.Usuario;
+import modelo.Emprestimo;
+
+import javax.swing.*;
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JSpinner;
-import javax.swing.SpinnerNumberModel;
-
-import dao.EmprestimoDAO;
-import dao.LivroDAO;
-import dao.UsuarioDAO;
-import modelo.Emprestimo;
-import modelo.Livro;
-import modelo.Usuario;
-
 /**
- * Tela de Realização de Empréstimos
+ * Tela de Empréstimo de Livros
  * @author Ricardo Willian
  */
-public class TelaEmprestimo extends JFrame {
+public class TelaEmprestimo extends javax.swing.JFrame {
 
-    private JComboBox<Livro> cmbLivro;
-    private JComboBox<Usuario> cmbUsuario;
-    private JSpinner spinnerDias;
-    private JButton btnRealizarEmprestimo;
-    private JButton btnFechar;
-
-    private LivroDAO livroDAO;
-    private UsuarioDAO usuarioDAO;
-    private EmprestimoDAO emprestimoDAO;
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(TelaEmprestimo.class.getName());
+    private LivroDAO livroController;
+    private UsuarioDAO usuarioController;
+    private EmprestimoDAO emprestimoController;
 
     public TelaEmprestimo() {
-        livroDAO = new LivroDAO();
-        usuarioDAO = new UsuarioDAO();
-        emprestimoDAO = new EmprestimoDAO();
+        initComponents();
 
-        inicializarComponentes();
+        livroController = new LivroDAO();
+        usuarioController = new UsuarioDAO();
+        emprestimoController = new EmprestimoDAO();
+
         carregarLivrosDisponiveis();
         carregarUsuariosAtivos();
-    }
 
-    private void inicializarComponentes() {
-        setTitle("Realizar Empréstimo");
-        setSize(550, 350);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
-
-        // Painel do topo
-        JPanel painelTopo = new JPanel(new GridBagLayout());
-        painelTopo.setBackground(new Color(155, 89, 182));
-        painelTopo.setPreferredSize(new Dimension(550, 60));
-
-        JLabel lblTituloPagina = new JLabel("Realizar Empréstimo");
-        lblTituloPagina.setFont(new Font("Arial", Font.BOLD, 22));
-        lblTituloPagina.setForeground(Color.WHITE);
-        painelTopo.add(lblTituloPagina);
-
-        add(painelTopo, BorderLayout.NORTH);
-
-        // Painel central com formulário
-        JPanel painelCentral = new JPanel(new GridBagLayout());
-        painelCentral.setBackground(Color.WHITE);
-        painelCentral.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
-
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(10, 10, 10, 10);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        // Livro
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        painelCentral.add(new JLabel("Selecione o Livro:"), gbc);
-
-        cmbLivro = new JComboBox<>();
-        cmbLivro.setPreferredSize(new Dimension(300, 30));
-        gbc.gridx = 1;
-        painelCentral.add(cmbLivro, gbc);
-
-        // Usuário
-        gbc.gridx = 0;
-        gbc.gridy = 1;
-        painelCentral.add(new JLabel("Selecione o Usuário:"), gbc);
-
-        cmbUsuario = new JComboBox<>();
-        cmbUsuario.setPreferredSize(new Dimension(300, 30));
-        gbc.gridx = 1;
-        painelCentral.add(cmbUsuario, gbc);
-
-        // Dias para devolução
-        gbc.gridx = 0;
-        gbc.gridy = 2;
-        painelCentral.add(new JLabel("Prazo (dias):"), gbc);
-
-        SpinnerNumberModel spinnerModel = new SpinnerNumberModel(7, 1, 30, 1);
-        spinnerDias = new JSpinner(spinnerModel);
-        spinnerDias.setPreferredSize(new Dimension(100, 30));
-        gbc.gridx = 1;
-        painelCentral.add(spinnerDias, gbc);
-
-        add(painelCentral, BorderLayout.CENTER);
-
-        // Painel inferior com botões
-        JPanel painelBotoes = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 30));
-        painelBotoes.setBackground(Color.WHITE);
-
-        btnRealizarEmprestimo = new JButton("Realizar Empréstimo");
-        btnRealizarEmprestimo.setBackground(new Color(46, 204, 113));
-        btnRealizarEmprestimo.setForeground(Color.DARK_GRAY);
-        btnRealizarEmprestimo.setFont(new Font("Arial", Font.BOLD, 14));
-        btnRealizarEmprestimo.setFocusPainted(false);
-        btnRealizarEmprestimo.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                realizarEmprestimo();
-            }
-        });
-        painelBotoes.add(btnRealizarEmprestimo);
-
-        btnFechar = new JButton("Fechar");
-        btnFechar.setBackground(new Color(231, 76, 60));
-        btnFechar.setForeground(Color.DARK_GRAY);
-        btnFechar.setFont(new Font("Arial", Font.BOLD, 14));
-        btnFechar.setFocusPainted(false);
-        btnFechar.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                dispose();
-            }
-        });
-        painelBotoes.add(btnFechar);
-
-        add(painelBotoes, BorderLayout.SOUTH);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
     }
 
     private void carregarLivrosDisponiveis() {
-        List<Livro> livros = livroDAO.listarDisponiveis();
+        cmbLivro.removeAllItems();
+        List<Livro> livros = livroController.listarDisponiveis();
         for (Livro livro : livros) {
             cmbLivro.addItem(livro);
         }
     }
 
     private void carregarUsuariosAtivos() {
-        List<Usuario> usuarios = usuarioDAO.listarAtivos();
+        cmbUsuario.removeAllItems();
+        List<Usuario> usuarios = usuarioController.listarAtivos();
         for (Usuario usuario : usuarios) {
             cmbUsuario.addItem(usuario);
         }
     }
 
-   private void realizarEmprestimo() {
+    private void realizarEmprestimo() {
         try {
-            // Validações
             if (cmbLivro.getSelectedItem() == null) {
                 JOptionPane.showMessageDialog(this, "Selecione um livro!");
                 return;
@@ -178,58 +73,46 @@ public class TelaEmprestimo extends JFrame {
                 return;
             }
 
-            Livro livroSelecionado = (Livro) cmbLivro.getSelectedItem();
-            Usuario usuarioSelecionado = (Usuario) cmbUsuario.getSelectedItem();
-            int diasPrazo = (Integer) spinnerDias.getValue();
+            Livro livro = (Livro) cmbLivro.getSelectedItem();
+            Usuario usuario = (Usuario) cmbUsuario.getSelectedItem();
+            int dias = (Integer) spinnerDias.getValue();
 
-             // Verificar se o livro já está emprestado
-            if (emprestimoDAO.isLivroEmprestado(livroSelecionado.getId())) {
+            if (emprestimoController.isLivroEmprestado(livro.getId())) {
                 JOptionPane.showMessageDialog(this, "Este livro já está emprestado!");
                 return;
             }
 
-             // Verificar disponibilidade do livro
-            if (livroSelecionado.getQuantidadeDisponivel() <= 0) {
-                JOptionPane.showMessageDialog(this, "Este livro não está disponível no momento!");
+            if (livro.getQuantidadeDisponivel() <= 0) {
+                JOptionPane.showMessageDialog(this, "Livro indisponível!");
                 return;
             }
 
-             // Verificar se o livro tem algum empréstimo atrasado
-             List<Emprestimo> emprestimosDoLivro = emprestimoDAO.listarPorLivro(livroSelecionado.getId());
-             for (Emprestimo emprestimo : emprestimosDoLivro) {
-             if ("ATRASADO".equals(emprestimo.getStatus())) {
-             JOptionPane.showMessageDialog(this, "Este livro está atrasado e não pode ser emprestado novamente até que seja devolvido.");
-             return;
+            List<Emprestimo> emprestimos = emprestimoController.listarPorLivro(livro.getId());
+            for (Emprestimo e : emprestimos) {
+                if ("ATRASADO".equals(e.getStatus())) {
+                    JOptionPane.showMessageDialog(this,
+                            "Este livro possui empréstimo atrasado!");
+                    return;
+                }
             }
-        }
 
-            // Calcular data prevista de devolução
-            Calendar calendario = Calendar.getInstance();
-            calendario.add(Calendar.DAY_OF_MONTH, diasPrazo);
-            Date dataPrevistaDevolucao = calendario.getTime();
+            Calendar cal = Calendar.getInstance();
+            cal.add(Calendar.DAY_OF_MONTH, dias);
+            Date dataDevolucao = cal.getTime();
 
-            // Criar empréstimo
             Emprestimo emprestimo = new Emprestimo();
-            emprestimo.setIdLivro(livroSelecionado.getId());
-            emprestimo.setIdUsuario(usuarioSelecionado.getId());
-            emprestimo.setDataPrevistaDevolucao(dataPrevistaDevolucao);
+            emprestimo.setIdLivro(livro.getId());
+            emprestimo.setIdUsuario(usuario.getId());
+            emprestimo.setDataPrevistaDevolucao(dataDevolucao);
             emprestimo.setStatus("EMPRESTADO");
             emprestimo.setMulta(0.0);
-
-            // Salvar empréstimo
-            if (emprestimoDAO.inserir(emprestimo)) {
-                // Atualizar quantidade disponível do livro
-                int novaQuantidade = livroSelecionado.getQuantidadeDisponivel() - 1;
-                livroDAO.atualizarQuantidadeDisponivel(livroSelecionado.getId(), novaQuantidade);
+            if (emprestimoController.inserir(emprestimo)) {
 
                 JOptionPane.showMessageDialog(this,
-                    "Empréstimo realizado com sucesso!\n" +
-                    "Data de devolução: " + new java.text.SimpleDateFormat("dd/MM/yyyy").format(dataPrevistaDevolucao));
+                        "Empréstimo realizado com sucesso!\nDevolução: "
+                        + new SimpleDateFormat("dd/MM/yyyy").format(dataDevolucao));
 
-                // Recarregar livros disponíveis
-                cmbLivro.removeAllItems();
                 carregarLivrosDisponiveis();
-
             } else {
                 JOptionPane.showMessageDialog(this, "Erro ao realizar empréstimo!");
             }
@@ -239,4 +122,225 @@ public class TelaEmprestimo extends JFrame {
             ex.printStackTrace();
         }
     }
+    
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        painelTopo = new javax.swing.JPanel();
+        lblTituloPagina = new javax.swing.JLabel();
+        painelCentral = new javax.swing.JPanel();
+        lblLivro = new javax.swing.JLabel();
+        cmbLivro = new javax.swing.JComboBox();
+        lblUsuario = new javax.swing.JLabel();
+        cmbUsuario = new javax.swing.JComboBox();
+        lblPrazo = new javax.swing.JLabel();
+        spinnerDias = new javax.swing.JSpinner();
+        painelBotoes = new javax.swing.JPanel();
+        btnRealizarEmprestimo = new javax.swing.JButton();
+        btnFechar = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        painelTopo.setBackground(new java.awt.Color(155, 89, 182));
+        painelTopo.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+
+        lblTituloPagina.setFont(new java.awt.Font("Arial", 1, 22)); // NOI18N
+        lblTituloPagina.setForeground(new java.awt.Color(255, 255, 255));
+        lblTituloPagina.setText("Realizar Empréstimo");
+
+        javax.swing.GroupLayout painelTopoLayout = new javax.swing.GroupLayout(painelTopo);
+        painelTopo.setLayout(painelTopoLayout);
+        painelTopoLayout.setHorizontalGroup(
+            painelTopoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, painelTopoLayout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(lblTituloPagina)
+                .addGap(167, 167, 167))
+        );
+        painelTopoLayout.setVerticalGroup(
+            painelTopoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelTopoLayout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addComponent(lblTituloPagina)
+                .addContainerGap(18, Short.MAX_VALUE))
+        );
+
+        painelCentral.setBackground(new java.awt.Color(255, 255, 255));
+
+        lblLivro.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+        lblLivro.setText("Selecione o Livro:");
+
+        cmbLivro.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+
+        lblUsuario.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+        lblUsuario.setText("Selecione o Usuário:");
+
+        cmbUsuario.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+
+        lblPrazo.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+        lblPrazo.setText("Prazo (dias):");
+
+        spinnerDias.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+        spinnerDias.setModel(new javax.swing.SpinnerNumberModel(7, 1, 30, 1));
+
+        javax.swing.GroupLayout painelCentralLayout = new javax.swing.GroupLayout(painelCentral);
+        painelCentral.setLayout(painelCentralLayout);
+        painelCentralLayout.setHorizontalGroup(
+            painelCentralLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelCentralLayout.createSequentialGroup()
+                .addGap(40, 40, 40)
+                .addGroup(painelCentralLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblLivro)
+                    .addComponent(lblUsuario)
+                    .addComponent(lblPrazo))
+                .addGap(20, 20, 20)
+                .addGroup(painelCentralLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(cmbLivro, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(cmbUsuario, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(spinnerDias))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        painelCentralLayout.setVerticalGroup(
+            painelCentralLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelCentralLayout.createSequentialGroup()
+                .addGap(30, 30, 30)
+                .addGroup(painelCentralLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblLivro)
+                    .addComponent(cmbLivro, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(20, 20, 20)
+                .addGroup(painelCentralLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblUsuario)
+                    .addComponent(cmbUsuario, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(20, 20, 20)
+                .addGroup(painelCentralLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblPrazo)
+                    .addComponent(spinnerDias, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(48, Short.MAX_VALUE))
+        );
+
+        painelBotoes.setBackground(new java.awt.Color(255, 255, 255));
+
+        btnRealizarEmprestimo.setBackground(new java.awt.Color(46, 204, 113));
+        btnRealizarEmprestimo.setFont(new java.awt.Font("Arial", 1, 14)); // NOI18N
+        btnRealizarEmprestimo.setForeground(new java.awt.Color(255, 255, 255));
+        btnRealizarEmprestimo.setText("Realizar Empréstimo");
+        btnRealizarEmprestimo.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnRealizarEmprestimo.setFocusPainted(false);
+        btnRealizarEmprestimo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRealizarEmprestimoActionPerformed(evt);
+            }
+        });
+
+        btnFechar.setBackground(new java.awt.Color(231, 76, 60));
+        btnFechar.setFont(new java.awt.Font("Arial", 1, 14)); // NOI18N
+        btnFechar.setForeground(new java.awt.Color(255, 255, 255));
+        btnFechar.setText("Fechar");
+        btnFechar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnFechar.setFocusPainted(false);
+        btnFechar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnFecharActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout painelBotoesLayout = new javax.swing.GroupLayout(painelBotoes);
+        painelBotoes.setLayout(painelBotoesLayout);
+        painelBotoesLayout.setHorizontalGroup(
+            painelBotoesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, painelBotoesLayout.createSequentialGroup()
+                .addContainerGap(93, Short.MAX_VALUE)
+                .addComponent(btnRealizarEmprestimo)
+                .addGap(28, 28, 28)
+                .addComponent(btnFechar, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(87, 87, 87))
+        );
+        painelBotoesLayout.setVerticalGroup(
+            painelBotoesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelBotoesLayout.createSequentialGroup()
+                .addGap(24, 24, 24)
+                .addGroup(painelBotoesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnRealizarEmprestimo, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnFechar, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(29, Short.MAX_VALUE))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(painelTopo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(painelCentral, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+            .addComponent(painelBotoes, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(painelTopo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(painelCentral, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(painelBotoes, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnRealizarEmprestimoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRealizarEmprestimoActionPerformed
+        realizarEmprestimo();
+    }//GEN-LAST:event_btnRealizarEmprestimoActionPerformed
+
+    private void btnFecharActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFecharActionPerformed
+        this.dispose();
+    }//GEN-LAST:event_btnFecharActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new TelaEmprestimo().setVisible(true));
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnFechar;
+    private javax.swing.JButton btnRealizarEmprestimo;
+    private javax.swing.JComboBox cmbLivro;
+    private javax.swing.JComboBox cmbUsuario;
+    private javax.swing.JLabel lblLivro;
+    private javax.swing.JLabel lblPrazo;
+    private javax.swing.JLabel lblTituloPagina;
+    private javax.swing.JLabel lblUsuario;
+    private javax.swing.JPanel painelBotoes;
+    private javax.swing.JPanel painelCentral;
+    private javax.swing.JPanel painelTopo;
+    private javax.swing.JSpinner spinnerDias;
+    // End of variables declaration//GEN-END:variables
 }

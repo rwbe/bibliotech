@@ -52,7 +52,8 @@ Este projeto **não tem como objetivo armazenar, processar ou expor informaçõe
 ```
 SistemaBiblioteca/
 ├── docs/
-│   ├── telas/                      # Screenshots do protótipo (Figma)
+│   ├── telas/
+    ├── wireframes/                  # Screenshots do protótipo (Figma)
 │   ├── Diagrama_de_Classes_UML.png
 │   ├── Etapa1_Requisitos.pdf
 │   ├── guia_de_estilos.pdf
@@ -104,7 +105,7 @@ mvn exec:java -Dexec.mainClass="main.SistemaBiblioteca"
 As telas do protótipo estão disponíveis na pasta /docs/telas, incluindo imagens como a tela de Devolução de Livros.
 
 🔗 **Protótipo no Figma:**
-[Visualizar protótipo interativo no Figma](https://www.figma.com/design/qikGut1GasxWDnpUxE8wvG/Sistema-de-Gest%C3%A3o-de-Biblioteca---Projeto-Integrador-Senac--Community---Copy-?node-id=0-1&t=7RtMt8izAuIdVd4Q-1)
+[Visualizar protótipo interativo no Figma](https://www.figma.com/design/qikGut1GasxWDnpUxE8wvG/Sistema-de-Gest%C3%A3o-de-Biblioteca---Projeto-Integrador-Senac--Community---Completo-?node-id=0-1&t=peXBI0du8hxBXT1Y-1)
 
 ## 👨‍💻 Autor
 

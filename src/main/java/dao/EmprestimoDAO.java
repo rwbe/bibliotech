@@ -1,18 +1,26 @@
 package dao;
 
-import conexao.ConexaoBD;
-import modelo.Emprestimo;
-import modelo.Livro;
-import modelo.Usuario;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
+
+import conexao.ConexaoBD;
+import modelo.Emprestimo;
 
 /**
  * Classe DAO para operações com Emprestimo no banco de dados
  * @author Ricardo Willian
  */
 public class EmprestimoDAO {
+
+    // Valor da multa por dia de atraso
+    private static final double VALOR_MULTA_POR_DIA = 2.0;
 
     /**
      * Inserir um novo empréstimo no banco de dados
@@ -28,7 +36,7 @@ public class EmprestimoDAO {
             stmt.setInt(2, emprestimo.getIdUsuario());
             stmt.setDate(3, new java.sql.Date(emprestimo.getDataPrevistaDevolucao().getTime()));
             stmt.setString(4, emprestimo.getStatus());
-            stmt.setDouble(5, emprestimo.getMulta());
+            stmt.setDouble(5, calcularMulta(emprestimo)); // Calcula multa no momento da inserção
 
             int linhasAfetadas = stmt.executeUpdate();
             return linhasAfetadas > 0;
@@ -61,7 +69,7 @@ public class EmprestimoDAO {
             }
 
             stmt.setString(5, emprestimo.getStatus());
-            stmt.setDouble(6, emprestimo.getMulta());
+            stmt.setDouble(6, calcularMulta(emprestimo)); // Calcula multa automaticamente
             stmt.setInt(7, emprestimo.getId());
 
             int linhasAfetadas = stmt.executeUpdate();
@@ -77,13 +85,15 @@ public class EmprestimoDAO {
      * Registrar devolução de um empréstimo
      */
     public boolean registrarDevolucao(int idEmprestimo) {
-        String sql = "UPDATE emprestimos SET data_devolucao = NOW(), status = 'DEVOLVIDO' " +
-                     "WHERE id = ?";
+        String sql = "UPDATE emprestimos SET data_devolucao = NOW(), status = 'DEVOLVIDO', " +
+                     "multa = DATEDIFF(NOW(), data_prevista_devolucao) * ? WHERE id = ?";
 
         try (Connection conn = ConexaoBD.getConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-            stmt.setInt(1, idEmprestimo);
+            stmt.setDouble(1, VALOR_MULTA_POR_DIA);
+            stmt.setInt(2, idEmprestimo);
+
             int linhasAfetadas = stmt.executeUpdate();
             return linhasAfetadas > 0;
 
@@ -97,7 +107,11 @@ public class EmprestimoDAO {
      * Buscar empréstimo por ID
      */
     public Emprestimo buscarPorId(int id) {
-        String sql = "SELECT * FROM emprestimos WHERE id = ?";
+        String sql = "SELECT e.*, l.titulo AS nome_livro, u.nome AS nome_usuario " +
+                     "FROM emprestimos e " +
+                     "INNER JOIN livros l ON e.id_livro = l.id " +
+                     "INNER JOIN usuarios u ON e.id_usuario = u.id " +
+                     "WHERE e.id = ?";
 
         try (Connection conn = ConexaoBD.getConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -106,7 +120,9 @@ public class EmprestimoDAO {
             ResultSet rs = stmt.executeQuery();
 
             if (rs.next()) {
-                return extrairEmprestimoDoResultSet(rs);
+                Emprestimo emp = extrairEmprestimoDoResultSet(rs);
+                emp.setMulta(calcularMulta(emp));
+                return emp;
             }
 
         } catch (SQLException e) {
@@ -121,14 +137,20 @@ public class EmprestimoDAO {
      */
     public List<Emprestimo> listarTodos() {
         List<Emprestimo> emprestimos = new ArrayList<>();
-        String sql = "SELECT * FROM emprestimos ORDER BY data_emprestimo DESC";
+        String sql = "SELECT e.*, l.titulo AS nome_livro, u.nome AS nome_usuario " +
+                     "FROM emprestimos e " +
+                     "INNER JOIN livros l ON e.id_livro = l.id " +
+                     "INNER JOIN usuarios u ON e.id_usuario = u.id " +
+                     "ORDER BY e.data_emprestimo DESC";
 
         try (Connection conn = ConexaoBD.getConexao();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
             while (rs.next()) {
-                emprestimos.add(extrairEmprestimoDoResultSet(rs));
+                Emprestimo emp = extrairEmprestimoDoResultSet(rs);
+                emp.setMulta(calcularMulta(emp));
+                emprestimos.add(emp);
             }
 
         } catch (SQLException e) {
@@ -142,16 +164,29 @@ public class EmprestimoDAO {
      * Listar empréstimos ativos (não devolvidos)
      */
     public List<Emprestimo> listarAtivos() {
+        atualizarMultas();
         List<Emprestimo> emprestimos = new ArrayList<>();
-        String sql = "SELECT * FROM emprestimos WHERE status = 'EMPRESTADO' OR status = 'ATRASADO' " +
-                     "ORDER BY data_prevista_devolucao";
+        String sql = "SELECT " +
+             "e.id AS id, " +                 // Coluna 0 → ID
+             "l.titulo AS nome_livro, " +     // Coluna 1 → Livro
+             "u.nome AS nome_usuario, " +     // Coluna 2 → Usuário
+             "e.data_emprestimo, " +          // Coluna 3 → Empréstimo
+             "e.data_prevista_devolucao, " +  // Coluna 4 → Prev. Devolução
+             "e.status, " +                   // Coluna 5 → Status
+             "e.multa " +                     // Coluna 6 → Multa
+             "FROM emprestimos e " +
+             "INNER JOIN livros l ON e.id_livro = l.id " +
+             "INNER JOIN usuarios u ON e.id_usuario = u.id " +
+             "ORDER BY e.data_emprestimo DESC";
 
         try (Connection conn = ConexaoBD.getConexao();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
             while (rs.next()) {
-                emprestimos.add(extrairEmprestimoDoResultSet(rs));
+             Emprestimo emp = extrairEmprestimoDoResultSet(rs);
+             emp.setMulta(calcularMulta(emp)); // garante cálculo em memória
+             emprestimos.add(emp);
             }
 
         } catch (SQLException e) {
@@ -166,16 +201,21 @@ public class EmprestimoDAO {
      */
     public List<Emprestimo> listarAtrasados() {
         List<Emprestimo> emprestimos = new ArrayList<>();
-        String sql = "SELECT * FROM emprestimos WHERE status = 'EMPRESTADO' " +
-                     "AND data_prevista_devolucao < CURDATE() " +
-                     "ORDER BY data_prevista_devolucao";
+        String sql = "SELECT e.*, l.titulo AS nome_livro, u.nome AS nome_usuario " +
+                     "FROM emprestimos e " +
+                     "INNER JOIN livros l ON e.id_livro = l.id " +
+                     "INNER JOIN usuarios u ON e.id_usuario = u.id " +
+                     "WHERE e.status = 'EMPRESTADO' AND e.data_prevista_devolucao < CURDATE() " +
+                     "ORDER BY e.data_prevista_devolucao";
 
         try (Connection conn = ConexaoBD.getConexao();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
             while (rs.next()) {
-                emprestimos.add(extrairEmprestimoDoResultSet(rs));
+                Emprestimo emp = extrairEmprestimoDoResultSet(rs);
+                emp.setMulta(calcularMulta(emp));
+                emprestimos.add(emp);
             }
 
         } catch (SQLException e) {
@@ -190,8 +230,11 @@ public class EmprestimoDAO {
      */
     public List<Emprestimo> listarPorUsuario(int idUsuario) {
         List<Emprestimo> emprestimos = new ArrayList<>();
-        String sql = "SELECT * FROM emprestimos WHERE id_usuario = ? " +
-                     "ORDER BY data_emprestimo DESC";
+        String sql = "SELECT e.*, l.titulo AS nome_livro, u.nome AS nome_usuario " +
+                     "FROM emprestimos e " +
+                     "INNER JOIN livros l ON e.id_livro = l.id " +
+                     "INNER JOIN usuarios u ON e.id_usuario = u.id " +
+                     "WHERE e.id_usuario = ? ORDER BY e.data_emprestimo DESC";
 
         try (Connection conn = ConexaoBD.getConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -200,7 +243,9 @@ public class EmprestimoDAO {
             ResultSet rs = stmt.executeQuery();
 
             while (rs.next()) {
-                emprestimos.add(extrairEmprestimoDoResultSet(rs));
+                Emprestimo emp = extrairEmprestimoDoResultSet(rs);
+                emp.setMulta(calcularMulta(emp));
+                emprestimos.add(emp);
             }
 
         } catch (SQLException e) {
@@ -215,8 +260,11 @@ public class EmprestimoDAO {
      */
     public List<Emprestimo> listarPorLivro(int idLivro) {
         List<Emprestimo> emprestimos = new ArrayList<>();
-        String sql = "SELECT * FROM emprestimos WHERE id_livro = ? " +
-                     "ORDER BY data_emprestimo DESC";
+        String sql = "SELECT e.*, l.titulo AS nome_livro, u.nome AS nome_usuario " +
+                     "FROM emprestimos e " +
+                     "INNER JOIN livros l ON e.id_livro = l.id " +
+                     "INNER JOIN usuarios u ON e.id_usuario = u.id " +
+                     "WHERE e.id_livro = ? ORDER BY e.data_emprestimo DESC";
 
         try (Connection conn = ConexaoBD.getConexao();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -225,7 +273,9 @@ public class EmprestimoDAO {
             ResultSet rs = stmt.executeQuery();
 
             while (rs.next()) {
-                emprestimos.add(extrairEmprestimoDoResultSet(rs));
+                Emprestimo emp = extrairEmprestimoDoResultSet(rs);
+                emp.setMulta(calcularMulta(emp));
+                emprestimos.add(emp);
             }
 
         } catch (SQLException e) {
@@ -236,9 +286,10 @@ public class EmprestimoDAO {
     }
 
     // Método para listar empréstimos por nome de usuário ou título de livro
-    public List<Emprestimo> listarPorUsuarioOuLivro(String filtro) {
+     public List<Emprestimo> listarPorUsuarioOuLivro(String filtro) {
         List<Emprestimo> emprestimos = new ArrayList<>();
-        String sql = "SELECT * FROM emprestimos e " +
+        String sql = "SELECT e.*, l.titulo AS nome_livro, u.nome AS nome_usuario " +
+                     "FROM emprestimos e " +
                      "INNER JOIN livros l ON e.id_livro = l.id " +
                      "INNER JOIN usuarios u ON e.id_usuario = u.id " +
                      "WHERE u.nome LIKE ? OR l.titulo LIKE ? " +
@@ -248,13 +299,14 @@ public class EmprestimoDAO {
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             String filtroComAcento = "%" + filtro + "%";
-            stmt.setString(1, filtroComAcento);  // Filtro para nome do usuário
-            stmt.setString(2, filtroComAcento);  // Filtro para título do livro
+            stmt.setString(1, filtroComAcento);
+            stmt.setString(2, filtroComAcento);
 
             ResultSet rs = stmt.executeQuery();
-
             while (rs.next()) {
-                emprestimos.add(extrairEmprestimoDoResultSet(rs));
+                Emprestimo emp = extrairEmprestimoDoResultSet(rs);
+                emp.setMulta(calcularMulta(emp));
+                emprestimos.add(emp);
             }
 
         } catch (SQLException e) {
@@ -281,25 +333,47 @@ public class EmprestimoDAO {
         }
     }
 
+        /**
+     * Atualizar todas as multas de empréstimos atrasados
+     */
+    public void atualizarMultas() {
+        String sql = "UPDATE emprestimos SET multa = DATEDIFF(CURDATE(), data_prevista_devolucao) * ? " +
+                 "WHERE status IN ('EMPRESTADO','ATRASADO') AND data_prevista_devolucao < CURDATE()";
+
+        try (Connection conn = ConexaoBD.getConexao();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setDouble(1, VALOR_MULTA_POR_DIA);
+            stmt.executeUpdate();
+
+        } catch (SQLException e) {
+            System.err.println("Erro ao atualizar multas: " + e.getMessage());
+        }
+    }
+
     /**
      * Método auxiliar para extrair um Emprestimo do ResultSet
      */
     private Emprestimo extrairEmprestimoDoResultSet(ResultSet rs) throws SQLException {
-        Emprestimo emprestimo = new Emprestimo();
-        emprestimo.setId(rs.getInt("id"));
-        emprestimo.setIdLivro(rs.getInt("id_livro"));
-        emprestimo.setIdUsuario(rs.getInt("id_usuario"));
-        emprestimo.setDataEmprestimo(rs.getTimestamp("data_emprestimo"));
-        emprestimo.setDataPrevistaDevolucao(rs.getDate("data_prevista_devolucao"));
+        Emprestimo emp = new Emprestimo();
 
-        Date dataDevolucao = rs.getDate("data_devolucao");
-        if (dataDevolucao != null) {
-            emprestimo.setDataDevolucao(dataDevolucao);
+        emp.setId(rs.getInt("id"));
+        emp.setNomeLivro(rs.getString("nome_livro"));
+        emp.setNomeUsuario(rs.getString("nome_usuario"));
+        emp.setDataEmprestimo(rs.getTimestamp("data_emprestimo"));
+        emp.setDataPrevistaDevolucao(rs.getDate("data_prevista_devolucao"));
+        emp.setStatus(rs.getString("status"));
+        emp.setMulta(rs.getDouble("multa"));
+
+        // 🔥 CAMPOS NOVOS (ESSENCIAL)
+        try {
+            emp.setNomeLivro(rs.getString("nome_livro"));
+            emp.setNomeUsuario(rs.getString("nome_usuario"));
+        } catch (SQLException ignored) {
+            // Caso a query não tenha JOIN (evita crash)
         }
 
-        emprestimo.setStatus(rs.getString("status"));
-        emprestimo.setMulta(rs.getDouble("multa"));
-        return emprestimo;
+        return emp;
     }
 
     /**
@@ -314,9 +388,7 @@ public class EmprestimoDAO {
 
             stmt.setInt(1, usuarioId);
             ResultSet rs = stmt.executeQuery();
-            if (rs.next()) {
-                quantidade = rs.getInt(1);
-            }
+            if (rs.next()) quantidade = rs.getInt(1);
 
         } catch (SQLException e) {
             System.err.println("Erro ao contar livros emprestados: " + e.getMessage());
@@ -336,15 +408,24 @@ public class EmprestimoDAO {
 
             stmt.setInt(1, idLivro);
             ResultSet rs = stmt.executeQuery();
-
-            if (rs.next() && rs.getInt(1) > 0) {
-                return true;  // O livro já está emprestado
-            }
+            if (rs.next() && rs.getInt(1) > 0) return true;
 
         } catch (SQLException e) {
             System.err.println("Erro ao verificar se o livro está emprestado: " + e.getMessage());
         }
 
-        return false;  // O livro não está emprestado
+        return false;
+    }
+     /**
+     * Calcular multa de um empréstimo
+     */
+    private double calcularMulta(Emprestimo emprestimo) {
+        if ("EMPRESTADO".equals(emprestimo.getStatus()) || "ATRASADO".equals(emprestimo.getStatus())) {
+            Date hoje = new Date(System.currentTimeMillis());
+            long atraso = hoje.getTime() - emprestimo.getDataPrevistaDevolucao().getTime();
+            long dias = atraso / (1000 * 60 * 60 * 24);
+            return dias > 0 ? dias * VALOR_MULTA_POR_DIA : 0;
+        }
+        return emprestimo.getMulta();
     }
 }

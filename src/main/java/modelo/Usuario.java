@@ -24,14 +24,12 @@ public class Usuario {
     }
     
     // Construtor completo
-    public Usuario(String nome, String cpf, String email, String telefone, String endereco, String tipo) {
+    public Usuario(String nome, String cpf, String email, String telefone, String endereco) {
         this.nome = nome;
         this.cpf = cpf;
         this.email = email;
         this.telefone = telefone;
-        this.endereco = endereco;
-        this.tipo = tipo;
-        this.dataCadastro = new Date();
+        this.endereco = endereco;this.dataCadastro = new Date();
         this.ativo = true;
     }
     
@@ -82,18 +80,16 @@ public class Usuario {
     
     public void setEndereco(String endereco) {
         this.endereco = endereco;
+    }public Date getDataCadastro() {
+        return dataCadastro;
     }
     
     public String getTipo() {
-        return tipo;
+    return tipo;
     }
-    
+
     public void setTipo(String tipo) {
-        this.tipo = tipo;
-    }
-    
-    public Date getDataCadastro() {
-        return dataCadastro;
+    this.tipo = tipo;
     }
     
     public void setDataCadastro(Date dataCadastro) {

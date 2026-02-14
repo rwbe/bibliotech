@@ -59,10 +59,17 @@ CREATE TABLE usuarios (
     email VARCHAR(100),
     telefone VARCHAR(20),
     endereco TEXT,
+
+    -- Tipo do usuário no sistema
+    tipo ENUM('Aluno','Professor','Funcionário','Visitante')
+        NOT NULL DEFAULT 'Aluno',
+
     data_cadastro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
+
     INDEX idx_nome (nome),
-    INDEX idx_cpf (cpf)
+    INDEX idx_cpf (cpf),
+    INDEX idx_tipo (tipo)
 ) ENGINE=InnoDB;
 
 -- ============================================

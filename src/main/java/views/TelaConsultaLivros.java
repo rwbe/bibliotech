@@ -1,212 +1,358 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
 package views;
 
 import dao.LivroDAO;
-import modelo.Livro;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.util.Collections;
 import java.util.List;
-import java.util.Comparator;
+import javax.swing.JOptionPane;
+import modelo.Livro;
 
 /**
  * Tela de Consulta de Livros
  * @author Ricardo Willian
  */
-public class TelaConsultaLivros extends JFrame {
-
-    private JTextField txtBusca;
-    private JButton btnBuscar;
-    private JButton btnMostrarTodos;
-    private JButton btnFechar;
-    private JTable tabelaLivros;
-    private DefaultTableModel modeloTabela;
-
+public class TelaConsultaLivros extends javax.swing.JFrame {
+    
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(TelaConsultaLivros.class.getName());
+    
+    // Variáveis de instância necessárias
     private LivroDAO livroDAO;
+    private javax.swing.table.DefaultTableModel modeloTabela;
 
-    public TelaConsultaLivros() {
+    /**
+     * Creates new form TelaConsultaLivro
+     */
+     public TelaConsultaLivros() {
         livroDAO = new LivroDAO();
         inicializarComponentes();
         carregarTodosLivros();
-    }
-
-    private void inicializarComponentes() {
-        setTitle("Consulta de Livros");
-        setSize(900, 550);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
-
-        // Painel do topo
-        JPanel painelTopo = new JPanel(new GridBagLayout());
-        painelTopo.setBackground(new Color(52, 73, 94));
-        painelTopo.setPreferredSize(new Dimension(900, 60));
-
-        JLabel lblTituloPagina = new JLabel("🔍 Consulta de Livros");
-        lblTituloPagina.setFont(new Font("Arial", Font.BOLD, 22));
-        lblTituloPagina.setForeground(Color.WHITE);
-        painelTopo.add(lblTituloPagina);
-
-        add(painelTopo, BorderLayout.NORTH);
-
-        // Painel de busca
-        JPanel painelBusca = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 15));
-        painelBusca.setBackground(Color.WHITE);
-
-        painelBusca.add(new JLabel("Buscar por título:"));
-
-        txtBusca = new JTextField(30);
-        painelBusca.add(txtBusca);
-
-        btnBuscar = new JButton("Buscar");
-        btnBuscar.setBackground(new Color(52, 152, 219));
-        btnBuscar.setForeground(Color.DARK_GRAY);
-        btnBuscar.setFont(new Font("Arial", Font.BOLD, 12));
-        btnBuscar.setFocusPainted(false);
-        btnBuscar.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                pesquisarLivros();
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+    }
+     
+      private void inicializarComponentes() {
+        initComponents(); 
+        
+        // Configura o modelo da tabela
+        modeloTabela = new javax.swing.table.DefaultTableModel(
+            new Object[][] {},
+            new String[] {
+                "ID", "Título", "ISBN", "Ano", "Qtd Total", "Qtd Disponível", "Status"
             }
-        });
-        painelBusca.add(btnBuscar);
-
-        btnMostrarTodos = new JButton("Mostrar Todos");
-        btnMostrarTodos.setBackground(new Color(46, 204, 113));
-        btnMostrarTodos.setForeground(Color.DARK_GRAY);
-        btnMostrarTodos.setFont(new Font("Arial", Font.BOLD, 12));
-        btnMostrarTodos.setFocusPainted(false);
-        btnMostrarTodos.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                carregarTodosLivros();
-            }
-        });
-        painelBusca.add(btnMostrarTodos);
-
-        add(painelBusca, BorderLayout.NORTH);
-
-        // Painel central com tabela
-        JPanel painelCentral = new JPanel(new BorderLayout());
-        painelCentral.setBackground(Color.WHITE);
-        painelCentral.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
-        // Configuração da tabela
-        String[] colunas = {"ID", "Título", "ISBN", "Ano", "Qtd Total", "Qtd Disponível", "Status"};
-        modeloTabela = new DefaultTableModel(colunas, 0) {
+        ) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return false; // Tabela não editável
+                return false; 
             }
         };
-
-        tabelaLivros = new JTable(modeloTabela);
-        tabelaLivros.setRowHeight(25);
-        tabelaLivros.getTableHeader().setReorderingAllowed(false);
-        tabelaLivros.getTableHeader().setBackground(new Color(52, 73, 94));
-        tabelaLivros.getTableHeader().setForeground(Color.DARK_GRAY);
-        tabelaLivros.getTableHeader().setFont(new Font("Arial", Font.BOLD, 12));
-        tabelaLivros.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-
-        // Ajusta largura das colunas
-        tabelaLivros.getColumnModel().getColumn(0).setPreferredWidth(40);
-        tabelaLivros.getColumnModel().getColumn(1).setPreferredWidth(250);
-        tabelaLivros.getColumnModel().getColumn(2).setPreferredWidth(120);
-        tabelaLivros.getColumnModel().getColumn(3).setPreferredWidth(60);
-        tabelaLivros.getColumnModel().getColumn(4).setPreferredWidth(80);
-        tabelaLivros.getColumnModel().getColumn(5).setPreferredWidth(100);
-        tabelaLivros.getColumnModel().getColumn(6).setPreferredWidth(100);
-
-        JScrollPane scrollPane = new JScrollPane(tabelaLivros);
-        painelCentral.add(scrollPane, BorderLayout.CENTER);
-
-        add(painelCentral, BorderLayout.CENTER);
-
-        // Painel inferior com botões
-        JPanel painelBotoes = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 30));
-        painelBotoes.setBackground(Color.WHITE);
-
-        btnFechar = new JButton("Fechar");
-        btnFechar.setBackground(new Color(231, 76, 60));
-        btnFechar.setForeground(Color.DARK_GRAY);
-        btnFechar.setFont(new Font("Arial", Font.BOLD, 14));
-        btnFechar.setFocusPainted(false);
-        btnFechar.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                dispose();
-            }
-        });
-        painelBotoes.add(btnFechar);
-
-        add(painelBotoes, BorderLayout.SOUTH);
-
-        // Permite buscar ao pressionar Enter no campo de busca
-        txtBusca.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                pesquisarLivros();
-            }
-        });
+        
+        tabelaLivros.setModel(modeloTabela);
     }
 
-    private void carregarTodosLivros() {
-        modeloTabela.setRowCount(0); // Limpar tabela
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
 
-        List<Livro> livros = livroDAO.listarTodos();
+        painelTopo = new javax.swing.JPanel();
+        lblTituloPagina = new javax.swing.JLabel();
+        painelBusca = new javax.swing.JPanel();
+        lblBusca = new javax.swing.JLabel();
+        txtBusca = new javax.swing.JTextField();
+        btnBuscar = new javax.swing.JButton();
+        btnMostrarTodos = new javax.swing.JButton();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tabelaLivros = new javax.swing.JTable();
+        painelBotoes = new javax.swing.JPanel();
+        btnFechar = new javax.swing.JButton();
 
-        // Ordena os livros pelo ID ou Título
-        Collections.sort(livros, Comparator.comparing(Livro::getTitulo)); // Ordenar por Título
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
-        for (Livro livro : livros) {
-            Object[] linha = {
-                livro.getId(),
-                livro.getTitulo(),
-                livro.getIsbn(),
-                livro.getAnoPublicacao(),
-                livro.getQuantidadeTotal(),
-                livro.getQuantidadeDisponivel()
+        painelTopo.setBackground(new java.awt.Color(32, 43, 44));
+        painelTopo.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+
+        lblTituloPagina.setFont(new java.awt.Font("Arial", 1, 22)); // NOI18N
+        lblTituloPagina.setForeground(new java.awt.Color(255, 255, 255));
+        lblTituloPagina.setText("Consultar Livros");
+
+        javax.swing.GroupLayout painelTopoLayout = new javax.swing.GroupLayout(painelTopo);
+        painelTopo.setLayout(painelTopoLayout);
+        painelTopoLayout.setHorizontalGroup(
+            painelTopoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelTopoLayout.createSequentialGroup()
+                .addGap(342, 342, 342)
+                .addComponent(lblTituloPagina)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        painelTopoLayout.setVerticalGroup(
+            painelTopoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelTopoLayout.createSequentialGroup()
+                .addGap(21, 21, 21)
+                .addComponent(lblTituloPagina)
+                .addContainerGap(21, Short.MAX_VALUE))
+        );
+
+        painelBusca.setBackground(new java.awt.Color(255, 255, 255));
+
+        lblBusca.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+        lblBusca.setText("Buscar por título:");
+
+        txtBusca.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+        txtBusca.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtBuscaActionPerformed(evt);
+            }
+        });
+
+        btnBuscar.setBackground(new java.awt.Color(52, 152, 219));
+        btnBuscar.setFont(new java.awt.Font("Arial", 1, 12)); // NOI18N
+        btnBuscar.setForeground(new java.awt.Color(255, 255, 255));
+        btnBuscar.setText("Buscar");
+        btnBuscar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnBuscar.setFocusPainted(false);
+        btnBuscar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBuscarActionPerformed(evt);
+            }
+        });
+
+        btnMostrarTodos.setBackground(new java.awt.Color(46, 204, 113));
+        btnMostrarTodos.setFont(new java.awt.Font("Arial", 1, 12)); // NOI18N
+        btnMostrarTodos.setForeground(new java.awt.Color(255, 255, 255));
+        btnMostrarTodos.setText("Mostrar Todos");
+        btnMostrarTodos.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnMostrarTodos.setFocusPainted(false);
+        btnMostrarTodos.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnMostrarTodosActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout painelBuscaLayout = new javax.swing.GroupLayout(painelBusca);
+        painelBusca.setLayout(painelBuscaLayout);
+        painelBuscaLayout.setHorizontalGroup(
+            painelBuscaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelBuscaLayout.createSequentialGroup()
+                .addGap(20, 20, 20)
+                .addComponent(lblBusca)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(txtBusca, javax.swing.GroupLayout.PREFERRED_SIZE, 400, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(15, 15, 15)
+                .addComponent(btnBuscar, javax.swing.GroupLayout.PREFERRED_SIZE, 100, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(15, 15, 15)
+                .addComponent(btnMostrarTodos, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(102, Short.MAX_VALUE))
+        );
+        painelBuscaLayout.setVerticalGroup(
+            painelBuscaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelBuscaLayout.createSequentialGroup()
+                .addGap(15, 15, 15)
+                .addGroup(painelBuscaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblBusca)
+                    .addComponent(txtBusca, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnBuscar, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnMostrarTodos, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(15, Short.MAX_VALUE))
+        );
+
+        tabelaLivros.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "ID", "Título", "ISBN", "Ano", "Qtd Total", "Qtd Disponível", "Status"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false, false
             };
-            modeloTabela.addRow(linha);
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        jScrollPane1.setViewportView(tabelaLivros);
+
+        painelBotoes.setBackground(new java.awt.Color(255, 255, 255));
+
+        btnFechar.setBackground(new java.awt.Color(231, 76, 60));
+        btnFechar.setFont(new java.awt.Font("Arial", 1, 14)); // NOI18N
+        btnFechar.setForeground(new java.awt.Color(255, 255, 255));
+        btnFechar.setText("Fechar");
+        btnFechar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnFechar.setFocusPainted(false);
+        btnFechar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnFecharActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout painelBotoesLayout = new javax.swing.GroupLayout(painelBotoes);
+        painelBotoes.setLayout(painelBotoesLayout);
+        painelBotoesLayout.setHorizontalGroup(
+            painelBotoesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, painelBotoesLayout.createSequentialGroup()
+                .addContainerGap(350, Short.MAX_VALUE)
+                .addComponent(btnFechar, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(350, 350, 350))
+        );
+        painelBotoesLayout.setVerticalGroup(
+            painelBotoesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelBotoesLayout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addComponent(btnFechar, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(13, Short.MAX_VALUE))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(painelTopo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(painelBusca, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 900, Short.MAX_VALUE)
+            .addComponent(painelBotoes, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(painelTopo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(painelBusca, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 358, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(painelBotoes, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void txtBuscaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtBuscaActionPerformed
+        buscarLivros();
+    }//GEN-LAST:event_txtBuscaActionPerformed
+
+    private void btnBuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBuscarActionPerformed
+        buscarLivros();
+    }//GEN-LAST:event_btnBuscarActionPerformed
+
+    private void btnMostrarTodosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMostrarTodosActionPerformed
+        carregarTodosLivros();
+    }//GEN-LAST:event_btnMostrarTodosActionPerformed
+
+    private void btnFecharActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFecharActionPerformed
+        this.dispose();
+    }//GEN-LAST:event_btnFecharActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
         }
+        //</editor-fold>
 
-        JOptionPane.showMessageDialog(this, livros.size() + " livro(s) encontrado(s).");
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new TelaConsultaLivros().setVisible(true));
     }
-
-    private void pesquisarLivros() {
-        String termoPesquisa = txtBusca.getText().trim();
-
-        if (termoPesquisa.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Digite um termo para pesquisar!");
+    
+         private void carregarTodosLivros() {
+        modeloTabela.setRowCount(0); // Limpa tabela
+        
+        List<Livro> livros = livroDAO.listarTodos();
+        
+        if (livros.isEmpty()) {
+            JOptionPane.showMessageDialog(this, 
+                "Nenhum livro cadastrado no sistema.\n\n" +
+                "Dados vindos do banco de dados MySQL");
             return;
         }
-
-        modeloTabela.setRowCount(0); // Limpar tabela
-
-        List<Livro> livros = livroDAO.buscarPorTitulo(termoPesquisa);
-
-        // Ordena os livros por título (ou ID)
-        Collections.sort(livros, Comparator.comparing(Livro::getTitulo));
-
+        
         for (Livro livro : livros) {
+            String status = livro.getQuantidadeDisponivel() > 0 ? "Disponível" : "Indisponível";
+            
             Object[] linha = {
                 livro.getId(),
                 livro.getTitulo(),
                 livro.getIsbn(),
                 livro.getAnoPublicacao(),
                 livro.getQuantidadeTotal(),
-                livro.getQuantidadeDisponivel()
+                livro.getQuantidadeDisponivel(),
+                status
             };
             modeloTabela.addRow(linha);
         }
-
+        
+        txtBusca.setText("");
+    }
+    
+    private void buscarLivros() {
+        String termoBusca = txtBusca.getText().trim();
+        
+        if (termoBusca.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Digite um termo para buscar!");
+            txtBusca.requestFocus();
+            return;
+        }
+        
+        modeloTabela.setRowCount(0); // Limpa tabela
+        
+        List<Livro> livros = livroDAO.buscarPorTitulo(termoBusca);
+        
         if (livros.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Nenhum livro encontrado com esse termo!");
-        } else {
-            JOptionPane.showMessageDialog(this, livros.size() + " livro(s) encontrado(s).");
+            JOptionPane.showMessageDialog(this, 
+                "Nenhum livro encontrado com o termo: \"" + termoBusca + "\"");
+            return;
+        }
+        
+        for (Livro livro : livros) {
+            String status = livro.getQuantidadeDisponivel() > 0 ? "Disponível" : "Indisponível";
+            
+            Object[] linha = {
+                livro.getId(),
+                livro.getTitulo(),
+                livro.getIsbn(),
+                livro.getAnoPublicacao(),
+                livro.getQuantidadeTotal(),
+                livro.getQuantidadeDisponivel(),
+                status
+            };
+            modeloTabela.addRow(linha);
         }
     }
+    
+
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnBuscar;
+    private javax.swing.JButton btnFechar;
+    private javax.swing.JButton btnMostrarTodos;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JLabel lblBusca;
+    private javax.swing.JLabel lblTituloPagina;
+    private javax.swing.JPanel painelBotoes;
+    private javax.swing.JPanel painelBusca;
+    private javax.swing.JPanel painelTopo;
+    private javax.swing.JTable tabelaLivros;
+    private javax.swing.JTextField txtBusca;
+    // End of variables declaration//GEN-END:variables
 }

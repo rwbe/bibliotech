@@ -1,322 +1,427 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
+ */
 package views;
 
-import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
-import java.awt.event.ActionEvent;
+import java.awt.Component;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.Timer;
 import javax.swing.table.DefaultTableModel;
 
 import dao.EmprestimoDAO;
-import dao.LivroDAO;
-import dao.UsuarioDAO;
 import modelo.Emprestimo;
-import modelo.Livro;
-import modelo.Usuario;
 
 /**
- * Tela de Devolucoes
- * Segue o padrão visual das demais telas do projeto.
+ * Tela de Devoluções de Livros
+ * @author Ricardo Willian
  */
-public class TelaDevolucoes extends JFrame {
+public class TelaDevolucoes extends javax.swing.JFrame {
 
-    private JTable tabela;
-    private DefaultTableModel tableModel;
-
-    private JTextField txtFiltro;
-
-    private JButton btnAtualizar;
-    private JButton btnRegistrarDevolucao;
-    private JButton btnFechar;
-
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(TelaDevolucoes.class.getName());
     private EmprestimoDAO emprestimoDAO;
-    private UsuarioDAO usuarioDAO;
-    private LivroDAO livroDAO;
+    private DefaultTableModel modeloTabela;
+    private SimpleDateFormat sdf;
 
-    private final SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
+    /**
+     * Creates new form TelaDevolucoes
+     */
+  public TelaDevolucoes() {
+        initComponents();
 
-    public TelaDevolucoes() {
         emprestimoDAO = new EmprestimoDAO();
-        usuarioDAO = new UsuarioDAO();
-        livroDAO = new LivroDAO();
+        sdf = new SimpleDateFormat("dd/MM/yyyy");
+        modeloTabela = (DefaultTableModel) tblEmprestimos.getModel();
 
-        inicializarComponentes();
-        carregarDados();
-
-        // Atualização automática da multa/status enquanto a tela estiver aberta
-        // (a cada 60s, recalcula os valores exibidos)
-        Timer timer = new Timer(60000, e -> carregarDados());
-        timer.start();
-    }
-
-    private void inicializarComponentes() {
-        setTitle("Devoluções");
-        // Mesmo tamanho da TelaConsultaLivros
-        setSize(900, 550);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        carregarEmprestimosAtivos();
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-        // Topo
-        JPanel painelTopo = new JPanel(new GridBagLayout());
-        painelTopo.setBackground(new Color(230, 126, 34));
-        painelTopo.setPreferredSize(new Dimension(900, 70));
+        configurarRenderizadorTabela();
+    }
 
-        JLabel lblTituloPagina = new JLabel("Devoluções");
-        lblTituloPagina.setFont(new Font("Arial", Font.BOLD, 26));
-        lblTituloPagina.setForeground(Color.WHITE);
-        painelTopo.add(lblTituloPagina);
-        add(painelTopo, BorderLayout.NORTH);
-
-        // Centro (filtro + tabela)
-        JPanel painelCentro = new JPanel(new BorderLayout());
-        painelCentro.setBackground(Color.WHITE);
-        painelCentro.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-
-        JPanel painelFiltro = new JPanel(new GridBagLayout());
-        painelFiltro.setBackground(Color.WHITE);
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(6, 8, 6, 8);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        painelFiltro.add(new JLabel("Pesquisar (ID Emprestimo / Nome Usuario / Nome Livro):"), gbc);
-
-        txtFiltro = new JTextField();
-        txtFiltro.setPreferredSize(new Dimension(220, 28));
-        gbc.gridx = 1;
-        gbc.weightx = 1.0;
-        painelFiltro.add(txtFiltro, gbc);
-        gbc.weightx = 0;
-
-        btnAtualizar = new JButton("Atualizar");
-        btnAtualizar.setBackground(new Color(52, 152, 219));
-        btnAtualizar.setForeground(Color.DARK_GRAY);
-        btnAtualizar.setFont(new Font("Arial", Font.BOLD, 13));
-        btnAtualizar.setFocusPainted(false);
-        btnAtualizar.addActionListener(this::onAtualizar);
-        gbc.gridx = 2;
-        painelFiltro.add(btnAtualizar, gbc);
-
-        painelCentro.add(painelFiltro, BorderLayout.NORTH);
-
-        // Tabela (menos IDs para não poluir)
-        String[] colunas = {
-                "Emprestimo",
-                "Livro",
-                "Usuario",
-                "Emprestimo",
-                "Prev. Devolucao",
-                "Status",
-                "Multa (R$)"
-        };
-
-        tableModel = new DefaultTableModel(colunas, 0) {
+    /**
+     * Configura renderizador personalizado para destacar empréstimos atrasados
+     */
+     private void configurarRenderizadorTabela() {
+        tblEmprestimos.setDefaultRenderer(Object.class, new javax.swing.table.DefaultTableCellRenderer() {
             @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                                                           boolean isSelected, boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+
+                String status = (String) table.getValueAt(row, 4);
+
+                if (!isSelected) {
+                    if ("ATRASADO".equals(status)) {
+                        c.setBackground(new Color(255, 200, 200));
+                    } else if ("EMPRESTADO".equals(status)) {
+                        c.setBackground(new Color(200, 230, 255));
+                    } else {
+                        c.setBackground(Color.WHITE);
+                    }
+                } else {
+                    c.setBackground(table.getSelectionBackground());
+                }
+
+                return c;
             }
+        });
+    }
+
+    /**
+     * Carrega todos os empréstimos não devolvidos na tabela
+     */
+    private void carregarEmprestimosAtivos() {
+        emprestimoDAO.atualizarStatusAtrasados();
+        modeloTabela.setRowCount(0);
+
+        List<Emprestimo> emprestimos = emprestimoDAO.listarAtivos();
+        for (Emprestimo emp : emprestimos) {
+            adicionarLinha(emp);
+        }
+
+        setTitle("Devoluções (" + emprestimos.size() + " empréstimo(s) pendente(s))");
+    }
+
+    /**
+     * Adiciona uma linha na tabela com os dados do empréstimo
+     */
+     private void adicionarLinha(Emprestimo emp) {
+        // Como não há getNomeLivro/getNomeUsuario, vamos colocar ID como placeholder
+        Object[] linha = {
+            emp.getNomeLivro(),
+            emp.getNomeUsuario(),
+            sdf.format(emp.getDataEmprestimo()),
+            sdf.format(emp.getDataPrevistaDevolucao()),
+            emp.getStatus(),
+            String.format("%.2f", emp.getMulta())
         };
 
-        tabela = new JTable(tableModel);
-        tabela.setRowHeight(24);
-        tabela.getTableHeader().setFont(new Font("Arial", Font.BOLD, 12));
-
-        // Esconde a primeira coluna (ID do emprestimo) para manter interno,
-        // mas sem "poluir" a tela. Ela será usada ao registrar devolução.
-        tabela.getColumnModel().getColumn(0).setMinWidth(0);
-        tabela.getColumnModel().getColumn(0).setMaxWidth(0);
-        tabela.getColumnModel().getColumn(0).setPreferredWidth(0);
-
-        JScrollPane scroll = new JScrollPane(tabela);
-        painelCentro.add(scroll, BorderLayout.CENTER);
-
-        add(painelCentro, BorderLayout.CENTER);
-
-        // Rodapé (botões)
-        JPanel painelBotoes = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 20));
-        painelBotoes.setBackground(Color.WHITE);
-
-        btnRegistrarDevolucao = new JButton("Registrar Devolução");
-        btnRegistrarDevolucao.setBackground(new Color(46, 204, 113));
-        btnRegistrarDevolucao.setForeground(Color.DARK_GRAY);
-        btnRegistrarDevolucao.setFont(new Font("Arial", Font.BOLD, 14));
-        btnRegistrarDevolucao.setFocusPainted(false);
-        btnRegistrarDevolucao.addActionListener(this::onRegistrarDevolucao);
-        painelBotoes.add(btnRegistrarDevolucao);
-
-        btnFechar = new JButton("Fechar");
-        btnFechar.setBackground(new Color(231, 76, 60));
-        btnFechar.setForeground(Color.DARK_GRAY);
-        btnFechar.setFont(new Font("Arial", Font.BOLD, 14));
-        btnFechar.setFocusPainted(false);
-        btnFechar.addActionListener(e -> dispose());
-        painelBotoes.add(btnFechar);
-
-        add(painelBotoes, BorderLayout.SOUTH);
+        modeloTabela.addRow(linha);
     }
 
-    private void onAtualizar(ActionEvent e) {
-        carregarDados();
+    /**
+     * Realiza a busca por termo
+     */
+    private void pesquisar() {
+        String termo = txtPesquisar.getText().trim();
+        emprestimoDAO.atualizarStatusAtrasados();
+        modeloTabela.setRowCount(0);
+
+        List<Emprestimo> emprestimos = emprestimoDAO.listarPorUsuarioOuLivro(termo);
+        for (Emprestimo emp : emprestimos) {
+            adicionarLinha(emp);
+        }
+
+        setTitle("Devoluções (" + emprestimos.size() + " empréstimo(s) encontrado(s))");
     }
 
-    private void carregarDados() {
-        try {
-            emprestimoDAO.atualizarStatusAtrasados();
+    /**
+     * Registra a devolução do empréstimo selecionado
+     */
+    private void registrarDevolucao() {
+        int linhaSelecionada = tblEmprestimos.getSelectedRow();
+        if (linhaSelecionada < 0) {
+            JOptionPane.showMessageDialog(this, "Selecione um empréstimo para registrar a devolução!",
+                    "Atenção", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
 
-            List<Emprestimo> emprestimos;
+        int idEmprestimo = (int) tblEmprestimos.getValueAt(linhaSelecionada, 0); // ID do empréstimo
+        String nomeLivro = (String) tblEmprestimos.getValueAt(linhaSelecionada, 1);
+        String nomeUsuario = (String) tblEmprestimos.getValueAt(linhaSelecionada, 2);
+        String status = (String) tblEmprestimos.getValueAt(linhaSelecionada, 5);
+        double multa = Double.parseDouble((String) tblEmprestimos.getValueAt(linhaSelecionada, 6));
 
-            String filtro = txtFiltro.getText().trim();
+        StringBuilder msg = new StringBuilder();
+        msg.append("Deseja confirmar a devolução?\n\n");
+        msg.append("Livro: ").append(nomeLivro).append("\n");
+        msg.append("Usuário: ").append(nomeUsuario).append("\n");
+        msg.append("Status: ").append(status).append("\n");
 
-            if (!filtro.isEmpty()) {
-                // Tentativa 1: Pesquisar por ID de empréstimo
-                try {
-                    int id = Integer.parseInt(filtro);
-                    Emprestimo emp = emprestimoDAO.buscarPorId(id);
-                    if (emp != null) {
-                        emprestimos = java.util.Arrays.asList(emp);
-                    } else {
-                        emprestimos = new ArrayList<>();
-                    }
-                } catch (NumberFormatException nfe) {
-                    // Tentativa 2: Pesquisar por nome do usuário ou nome do livro
-                    emprestimos = emprestimoDAO.listarPorUsuarioOuLivro(filtro);
-                }
+        int confirmar = JOptionPane.showConfirmDialog(this, msg.toString(), "Confirmar Devolução",
+                JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+
+        if (confirmar == JOptionPane.YES_OPTION) {
+            if (emprestimoDAO.registrarDevolucao(idEmprestimo)) {
+                JOptionPane.showMessageDialog(this, "Devolução registrada com sucesso!",
+                        "Sucesso", JOptionPane.INFORMATION_MESSAGE);
+                carregarEmprestimosAtivos();
             } else {
-                emprestimos = emprestimoDAO.listarAtivos();
+                JOptionPane.showMessageDialog(this, "Erro ao registrar a devolução!",
+                        "Erro", JOptionPane.ERROR_MESSAGE);
             }
-
-            tableModel.setRowCount(0);
-
-            Date agora = new Date();
-
-            for (Emprestimo emp : emprestimos) {
-                if (emp == null) continue;
-                if (emp.getStatus() != null && emp.getStatus().equalsIgnoreCase("DEVOLVIDO")) {
-                    continue;
-                }
-
-                Livro livro = livroDAO.buscarPorId(emp.getIdLivro());
-                Usuario usuario = usuarioDAO.buscarPorId(emp.getIdUsuario());
-
-                String tituloLivro = (livro != null) ? livro.getTitulo() : "(Nao encontrado)";
-                String nomeUsuario = (usuario != null) ? usuario.getNome() : "(Nao encontrado)";
-
-                String dataEmp = formatarData(emp.getDataEmprestimo());
-                String dataPrev = formatarData(emp.getDataPrevistaDevolucao());
-
-                double multaEstimada = calcularMultaEstimada(emp.getDataPrevistaDevolucao(), agora);
-
-                tableModel.addRow(new Object[]{
-                        emp.getId(),               // coluna escondida
-                        tituloLivro,
-                        nomeUsuario,
-                        dataEmp,
-                        dataPrev,
-                        emp.getStatus(),
-                        String.format("%.2f", multaEstimada)
-                });
-            }
-
-        } catch (NumberFormatException nfe) {
-            JOptionPane.showMessageDialog(this, "O filtro deve ser um número (ID).", "Aviso", JOptionPane.WARNING_MESSAGE);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Erro ao carregar dados: " + ex.getMessage());
-            ex.printStackTrace();
         }
     }
 
-    private void onRegistrarDevolucao(ActionEvent e) {
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        painelTopo = new javax.swing.JPanel();
+        lblTitulo = new javax.swing.JLabel();
+        painelPesquisa = new javax.swing.JPanel();
+        lblPesquisar = new javax.swing.JLabel();
+        txtPesquisar = new javax.swing.JTextField();
+        btnAtualizar = new javax.swing.JButton();
+        painelTabela = new javax.swing.JPanel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tblEmprestimos = new javax.swing.JTable();
+        painelBotoes = new javax.swing.JPanel();
+        btnRegistrarDevolucao = new javax.swing.JButton();
+        btnFechar = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        setTitle("Devoluções");
+
+        painelTopo.setBackground(new java.awt.Color(230, 126, 34));
+        painelTopo.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+
+        lblTitulo.setFont(new java.awt.Font("Arial", 1, 24)); // NOI18N
+        lblTitulo.setForeground(new java.awt.Color(255, 255, 255));
+        lblTitulo.setText("Devoluções");
+
+        javax.swing.GroupLayout painelTopoLayout = new javax.swing.GroupLayout(painelTopo);
+        painelTopo.setLayout(painelTopoLayout);
+        painelTopoLayout.setHorizontalGroup(
+            painelTopoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, painelTopoLayout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(lblTitulo)
+                .addGap(289, 289, 289))
+        );
+        painelTopoLayout.setVerticalGroup(
+            painelTopoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelTopoLayout.createSequentialGroup()
+                .addGap(15, 15, 15)
+                .addComponent(lblTitulo)
+                .addContainerGap(15, Short.MAX_VALUE))
+        );
+
+        painelPesquisa.setBackground(new java.awt.Color(255, 255, 255));
+
+        lblPesquisar.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+        lblPesquisar.setText("Pesquisar (ID Emprestimo / Nome do Aluno / Nome do livro)");
+
+        txtPesquisar.setFont(new java.awt.Font("Arial", 0, 12)); // NOI18N
+
+        btnAtualizar.setBackground(new java.awt.Color(52, 152, 219));
+        btnAtualizar.setFont(new java.awt.Font("Arial", 1, 12)); // NOI18N
+        btnAtualizar.setForeground(new java.awt.Color(255, 255, 255));
+        btnAtualizar.setText("Atualizar");
+        btnAtualizar.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(102, 153, 204)));
+        btnAtualizar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnAtualizar.setFocusPainted(false);
+        btnAtualizar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAtualizarActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout painelPesquisaLayout = new javax.swing.GroupLayout(painelPesquisa);
+        painelPesquisa.setLayout(painelPesquisaLayout);
+        painelPesquisaLayout.setHorizontalGroup(
+            painelPesquisaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelPesquisaLayout.createSequentialGroup()
+                .addGap(20, 20, 20)
+                .addGroup(painelPesquisaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblPesquisar)
+                    .addGroup(painelPesquisaLayout.createSequentialGroup()
+                        .addComponent(txtPesquisar, javax.swing.GroupLayout.PREFERRED_SIZE, 538, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(28, 28, 28)
+                        .addComponent(btnAtualizar, javax.swing.GroupLayout.PREFERRED_SIZE, 107, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(28, Short.MAX_VALUE))
+        );
+        painelPesquisaLayout.setVerticalGroup(
+            painelPesquisaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelPesquisaLayout.createSequentialGroup()
+                .addGap(15, 15, 15)
+                .addComponent(lblPesquisar)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(painelPesquisaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(txtPesquisar, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnAtualizar, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(15, Short.MAX_VALUE))
+        );
+
+        painelTabela.setBackground(new java.awt.Color(255, 255, 255));
+
+        tblEmprestimos.setFont(new java.awt.Font("Arial", 0, 11)); // NOI18N
+        tblEmprestimos.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Livro", "Usuario", "Emprestimo", "Prev. Devolucao", "Status", "Multa (R$)"
+            }
+        ) {
+            Class[] types = new Class [] {
+                Integer.class, String.class, String.class,
+                String.class, String.class, String.class, String.class
+            };
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false
+            };
+
+            public Class getColumnClass(int columnIndex) {
+                return types [columnIndex];
+            }
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        tblEmprestimos.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        jScrollPane1.setViewportView(tblEmprestimos);
+
+        javax.swing.GroupLayout painelTabelaLayout = new javax.swing.GroupLayout(painelTabela);
+        painelTabela.setLayout(painelTabelaLayout);
+        painelTabelaLayout.setHorizontalGroup(
+            painelTabelaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelTabelaLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 709, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+        painelTabelaLayout.setVerticalGroup(
+            painelTabelaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelTabelaLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 268, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+
+        painelBotoes.setBackground(new java.awt.Color(255, 255, 255));
+
+        btnRegistrarDevolucao.setBackground(new java.awt.Color(46, 204, 113));
+        btnRegistrarDevolucao.setFont(new java.awt.Font("Arial", 1, 14)); // NOI18N
+        btnRegistrarDevolucao.setForeground(new java.awt.Color(255, 255, 255));
+        btnRegistrarDevolucao.setText("Registrar devolução");
+        btnRegistrarDevolucao.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnRegistrarDevolucao.setFocusPainted(false);
+        btnRegistrarDevolucao.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRegistrarDevolucaoActionPerformed(evt);
+            }
+        });
+
+        btnFechar.setBackground(new java.awt.Color(231, 76, 60));
+        btnFechar.setFont(new java.awt.Font("Arial", 1, 14)); // NOI18N
+        btnFechar.setForeground(new java.awt.Color(255, 255, 255));
+        btnFechar.setText("Fechar");
+        btnFechar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnFechar.setFocusPainted(false);
+        btnFechar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnFecharActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout painelBotoesLayout = new javax.swing.GroupLayout(painelBotoes);
+        painelBotoes.setLayout(painelBotoesLayout);
+        painelBotoesLayout.setHorizontalGroup(
+            painelBotoesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, painelBotoesLayout.createSequentialGroup()
+                .addContainerGap(180, Short.MAX_VALUE)
+                .addComponent(btnRegistrarDevolucao, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(30, 30, 30)
+                .addComponent(btnFechar, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(151, 151, 151))
+        );
+        painelBotoesLayout.setVerticalGroup(
+            painelBotoesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(painelBotoesLayout.createSequentialGroup()
+                .addGap(20, 20, 20)
+                .addGroup(painelBotoesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnRegistrarDevolucao, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnFechar, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(20, Short.MAX_VALUE))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(painelTopo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(painelPesquisa, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(painelTabela, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(painelBotoes, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(painelTopo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(painelPesquisa, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(painelTabela, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(painelBotoes, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnAtualizarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAtualizarActionPerformed
+        pesquisar();
+    }//GEN-LAST:event_btnAtualizarActionPerformed
+
+    private void btnRegistrarDevolucaoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRegistrarDevolucaoActionPerformed
+        registrarDevolucao();
+    }//GEN-LAST:event_btnRegistrarDevolucaoActionPerformed
+
+    private void btnFecharActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFecharActionPerformed
+        this.dispose();
+    }//GEN-LAST:event_btnFecharActionPerformed
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html
+         */
         try {
-            int row = tabela.getSelectedRow();
-            if (row < 0) {
-                JOptionPane.showMessageDialog(this, "Selecione um empréstimo na tabela.");
-                return;
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
             }
-
-            int idEmprestimo = Integer.parseInt(tableModel.getValueAt(row, 0).toString());
-            Emprestimo emp = emprestimoDAO.buscarPorId(idEmprestimo);
-            if (emp == null) {
-                JOptionPane.showMessageDialog(this, "Empréstimo não encontrado.");
-                return;
-            }
-
-            Usuario usuario = usuarioDAO.buscarPorId(emp.getIdUsuario());
-
-            // Verificar se o usuário já possui 3 livros emprestados (RN01)
-            if (usuario != null && !podeEmprestar(usuario)) {
-                JOptionPane.showMessageDialog(this, "O usuário já possui 3 livros emprestados. Não é possível realizar novos empréstimos.");
-                return;
-            }
-
-            // Confirmar devolução
-            int confirm = JOptionPane.showConfirmDialog(this,
-                    "Confirmar devolução do empréstimo #" + idEmprestimo + "?",
-                    "Confirmação",
-                    JOptionPane.YES_NO_OPTION);
-
-            if (confirm != JOptionPane.YES_OPTION) return;
-
-            boolean ok = emprestimoDAO.registrarDevolucao(idEmprestimo);
-            if (!ok) {
-                JOptionPane.showMessageDialog(this, "Erro ao registrar devolução!");
-                return;
-            }
-
-            Livro livro = livroDAO.buscarPorId(emp.getIdLivro());
-            if (livro != null) {
-                int novaQuantidade = livro.getQuantidadeDisponivel() + 1;
-                livroDAO.atualizarQuantidadeDisponivel(emp.getIdLivro(), novaQuantidade);
-            }
-
-            JOptionPane.showMessageDialog(this, "Devolução registrada com sucesso!");
-            carregarDados();
-
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Erro: " + ex.getMessage());
-            ex.printStackTrace();
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+            logger.log(java.util.logging.Level.SEVERE, null, ex);
         }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(() -> new TelaDevolucoes().setVisible(true));
     }
 
-    private String formatarData(Date d) {
-        if (d == null) return "";
-        return sdf.format(d);
-    }
-
-    // Verificar se o usuário pode emprestar mais livros (RN01)
-    private boolean podeEmprestar(Usuario usuario) {
-        int livrosEmprestados = emprestimoDAO.contarLivrosEmprestados(usuario.getId());
-        return livrosEmprestados < 3;
-    }
-
-    // Calcular multa (RN05)
-    private double calcularMultaEstimada(Date dataPrevista, Date hoje) {
-        if (dataPrevista == null || hoje == null) return 0.0;
-        if (!hoje.after(dataPrevista)) return 0.0;
-
-        long diff = hoje.getTime() - dataPrevista.getTime();
-        long dias = diff / (1000L * 60 * 60 * 24);
-        if (dias < 0) dias = 0;
-        return dias * 2.0;
-    }
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnAtualizar;
+    private javax.swing.JButton btnFechar;
+    private javax.swing.JButton btnRegistrarDevolucao;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JLabel lblPesquisar;
+    private javax.swing.JLabel lblTitulo;
+    private javax.swing.JPanel painelBotoes;
+    private javax.swing.JPanel painelPesquisa;
+    private javax.swing.JPanel painelTabela;
+    private javax.swing.JPanel painelTopo;
+    private javax.swing.JTable tblEmprestimos;
+    private javax.swing.JTextField txtPesquisar;
+    // End of variables declaration//GEN-END:variables
 }

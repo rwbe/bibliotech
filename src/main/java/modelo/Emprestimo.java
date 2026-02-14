@@ -10,6 +10,8 @@ public class Emprestimo {
     private int id;
     private int idLivro;
     private int idUsuario;
+    private String nomeLivro;
+    private String nomeUsuario;
     private Date dataEmprestimo;
     private Date dataPrevistaDevolucao;
     private Date dataDevolucao;
@@ -56,6 +58,22 @@ public class Emprestimo {
 
     public void setIdUsuario(int idUsuario) {
         this.idUsuario = idUsuario;
+    }
+
+    public String getNomeLivro() {
+        return nomeLivro;
+    }
+
+    public void setNomeLivro(String nomeLivro) {
+        this.nomeLivro = nomeLivro;
+    }
+
+    public String getNomeUsuario() {
+        return nomeUsuario;
+    }
+
+    public void setNomeUsuario(String nomeUsuario) {
+        this.nomeUsuario = nomeUsuario;
     }
 
     public Date getDataEmprestimo() {
